@@ -1,0 +1,2867 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SODECI — Coordonnées abonnés</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g:#0CB04A;--gd:#088036;--gl:#E6F7EE;--g2:#B7E4CA;
+  --blk:#0F1512;--dk:#1A2937;--sub:#374151;--gr:#6B7280;--grl:#9CA3AF;
+  --bdr:#E5E7EB;--bg:#F4F6F5;--wh:#FFFFFF;
+  --red:#DC2626;--redl:#FEF2F2;--amb:#D97706;--ambl:#FFFBEB;
+  --blu:#1558A0;--blul:#EFF6FF;--pur:#7C3AED;--purl:#F5F3FF;
+  --r:10px;--sh:0 2px 20px rgba(0,0,0,0.08)
+}
+body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--blk);min-height:100vh;display:flex;flex-direction:column}
+
+/* ── TOAST ── */
+#toast{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:8px}
+.toast-item{background:var(--blk);color:var(--wh);padding:12px 18px;border-radius:var(--r);font-size:13px;font-weight:700;border-left:4px solid var(--g);animation:slideIn .3s ease;max-width:320px;box-shadow:0 4px 20px rgba(0,0,0,0.2)}
+.toast-item.err{border-left-color:var(--red)}.toast-item.info{border-left-color:var(--blu)}.toast-item.warn{border-left-color:var(--amb)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* ── OVERLAY ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:800;align-items:center;justify-content:center;padding:1rem;overflow-y:auto}
+.overlay.on{display:flex}
+.modal{background:var(--wh);border-radius:16px;padding:2rem;width:100%;max-width:520px;box-shadow:0 20px 60px rgba(0,0,0,0.25);animation:mIn .22s ease;margin:auto}
+@keyframes mIn{from{transform:scale(.95);opacity:0}to{transform:scale(1);opacity:1}}
+.modal-hd{font-size:17px;font-weight:800;margin-bottom:1.25rem;padding-bottom:.75rem;border-bottom:1px solid var(--bdr);display:flex;align-items:center;gap:8px}
+.ico-sm{width:28px;height:28px;border-radius:7px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.modal-foot{display:flex;gap:10px;margin-top:1.5rem;justify-content:flex-end;flex-wrap:wrap}
+
+/* ── HEADER ── */
+header{background:var(--wh);border-bottom:3px solid var(--g);height:64px;display:flex;align-items:center;justify-content:space-between;padding:0 1.75rem;position:sticky;top:0;z-index:300;box-shadow:0 2px 10px rgba(0,0,0,0.07)}
+.logo-area{display:flex;align-items:center;gap:11px;cursor:pointer}
+.logo-icon-wrap{width:42px;height:42px;flex-shrink:0;overflow:hidden;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--blk)}
+.logo-icon-wrap img,.bo-bar-logo img,.hero-logo-big img,.login-logo .ico-big img{width:100%;height:100%;object-fit:contain}
+.logo-text .logo-name{font-size:21px;font-weight:800;color:var(--blk);letter-spacing:-.5px}
+.logo-text .logo-name b{color:var(--g)}
+.logo-text .logo-sub{font-size:9.5px;color:var(--gr);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.pill{font-size:11px;padding:4px 11px;border-radius:20px;font-weight:700;cursor:pointer;border:none;font-family:inherit;transition:all .2s}
+.pill-green{background:var(--gl);color:var(--gd)}
+.pill-gray{background:#F3F4F6;color:var(--gr)}.pill-gray:hover{background:#E5E7EB;color:var(--blk)}
+
+/* ── VIEWS ── */
+.view{display:none;flex:1}.view.on{display:block}
+.wrap{max-width:640px;margin:0 auto;padding:2.5rem 1rem 4rem}
+.wrap-wide{max-width:1180px;margin:0 auto;padding:2rem 1.25rem 4rem}
+
+/* ── HERO / BANNER ── */
+.hero{color:var(--wh);padding:2.5rem 1.75rem;text-align:center;position:relative;overflow:hidden;background:linear-gradient(135deg,var(--blk) 0%,#1A3A24 100%)}
+.hero.custom-bg{background:none}
+.hero::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:rgba(12,176,74,.12);border-radius:50%;pointer-events:none}
+.hero::after{content:'';position:absolute;bottom:-40px;left:30px;width:120px;height:120px;background:rgba(12,176,74,.07);border-radius:50%;pointer-events:none}
+.hero-logo-big{width:56px;height:56px;margin:0 auto 14px;border-radius:12px;background:var(--wh);display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;z-index:1}
+.hero h1{font-size:22px;font-weight:800;margin-bottom:6px;position:relative;z-index:1}
+.hero h1 span{color:var(--g)}
+.hero p{font-size:13px;opacity:.7;position:relative;z-index:1;max-width:460px;margin:0 auto}
+.channels{background:var(--gl);border-bottom:1px solid var(--g2);padding:.6rem 1.75rem;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:11.5px;color:var(--gd);font-weight:600}
+.ch-tag{display:inline-flex;align-items:center;gap:5px;background:var(--wh);border:1px solid var(--g2);border-radius:20px;padding:3px 10px}
+
+/* ── CARD ── */
+.card{background:var(--wh);border-radius:16px;box-shadow:var(--sh);padding:2rem;border:1px solid var(--bdr);margin-bottom:1.5rem}
+.card-hd{font-size:15px;font-weight:800;color:var(--blk);padding-bottom:.75rem;border-bottom:1px solid var(--bdr);margin-bottom:1.5rem;display:flex;align-items:center;gap:8px}
+.card-ico{width:22px;height:22px;background:var(--gl);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+
+/* ── FIELDS ── */
+.field{margin-bottom:1.15rem}
+.field label{display:block;font-size:12.5px;font-weight:700;color:var(--sub);margin-bottom:5px}
+.field label .req{color:var(--red);margin-left:2px}
+.field label .opt{font-size:11px;color:var(--grl);font-weight:400;margin-left:4px}
+.field input,.field select,.field textarea{width:100%;padding:11px 14px;border:1.5px solid var(--bdr);border-radius:var(--r);font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;color:var(--blk);background:var(--wh);transition:border-color .2s,box-shadow .2s;outline:none;appearance:none}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--g);box-shadow:0 0 0 3px rgba(12,176,74,.13)}
+.field input.err{border-color:var(--red)}.field input.ok{border-color:var(--g)}
+.ferr{font-size:11.5px;color:var(--red);margin-top:4px;display:none;font-weight:600}.ferr.on{display:block}
+.fhint{font-size:11.5px;color:var(--grl);margin-top:4px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+.pwd-wrap{position:relative}.pwd-wrap input{padding-right:44px}
+.pwd-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--grl);padding:4px;font-size:16px;line-height:1}
+.pwd-toggle:hover{color:var(--blk)}
+.pwd-str{height:4px;border-radius:2px;margin-top:5px;background:var(--bdr);overflow:hidden}
+.pwd-str-bar{height:100%;border-radius:2px;transition:width .3s,background .3s}
+
+/* ── CONSENT ── */
+.consent-box{background:var(--gl);border:1.5px solid var(--g2);border-radius:var(--r);padding:1rem 1.25rem;display:flex;gap:12px;align-items:flex-start;margin:1.5rem 0}
+.consent-box input[type=checkbox]{width:20px;height:20px;flex-shrink:0;margin-top:1px;accent-color:var(--g);cursor:pointer}
+.consent-box label{font-size:13px;color:var(--sub);line-height:1.65;cursor:pointer;font-weight:500}
+.cerr{font-size:12px;color:var(--red);font-weight:700;margin-top:-1rem;margin-bottom:1rem;display:none}.cerr.on{display:block}
+
+/* ── BTN ── */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:12px 22px;border-radius:var(--r);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;border:none;transition:all .18s;letter-spacing:.02em}
+.btn-g{background:var(--g);color:var(--wh)}.btn-g:hover{background:var(--gd)}.btn-g:active{transform:scale(.98)}
+.btn-o{background:var(--wh);color:var(--sub);border:1.5px solid var(--bdr)}.btn-o:hover{border-color:var(--g);color:var(--g);background:var(--gl)}
+.btn-red{background:var(--red);color:var(--wh)}.btn-red:hover{background:#b91c1c}
+.btn-amb{background:var(--amb);color:var(--wh)}.btn-amb:hover{background:#b45309}
+.btn-w{width:100%}
+.btn-sm{padding:8px 15px;font-size:12.5px}.btn-xs{padding:6px 10px;font-size:11.5px}
+.btn-row{display:flex;gap:10px;margin-top:1.5rem}.btn-row .btn-g{flex:1}
+
+/* ── STEPS ── */
+.steps{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:2rem}
+.step-nd{display:flex;flex-direction:column;align-items:center;gap:5px}
+.step-c{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;border:2px solid var(--bdr);color:var(--grl);background:var(--wh);transition:all .3s}
+.step-c.done{background:var(--g);border-color:var(--g);color:var(--wh)}.step-c.active{background:var(--g);border-color:var(--g);color:var(--wh);box-shadow:0 0 0 4px rgba(12,176,74,.15)}
+.step-lb{font-size:10.5px;font-weight:700;color:var(--grl);white-space:nowrap}.step-lb.active,.step-lb.done{color:var(--gd)}
+.step-ln{width:48px;height:2px;background:var(--bdr);margin-bottom:22px;transition:background .3s;flex-shrink:0}.step-ln.done{background:var(--g)}
+
+/* ── CONFIRM ── */
+.cfm{text-align:center;padding:1.5rem 1rem}
+.cfm-ico{width:80px;height:80px;border-radius:50%;background:var(--gl);margin:0 auto 1.5rem;display:flex;align-items:center;justify-content:center}
+.cfm h2{font-size:22px;font-weight:800;margin-bottom:8px}
+.cfm p{font-size:13.5px;color:var(--gr);max-width:420px;margin:0 auto 1.25rem;line-height:1.75}
+.cfm-ref{display:inline-block;font-size:14px;background:#F3F4F6;border:1.5px solid var(--bdr);border-radius:8px;padding:10px 20px;color:var(--blk);font-weight:800;margin-bottom:1.5rem;letter-spacing:.04em}
+.cfm-agent-banner{background:linear-gradient(135deg,var(--g),var(--gd));color:var(--wh);border-radius:var(--r);padding:1.25rem 1.5rem;margin-top:1rem;text-align:center}
+.cfm-agent-banner p{font-size:13px;opacity:.9;margin-bottom:1rem}
+.cfm-agent-banner .btn{background:var(--wh);color:var(--gd);font-size:14px}
+.cfm-agent-banner .btn:hover{background:var(--gl)}
+
+/* ── RECAP TABLE ── */
+.rtbl{width:100%;border-collapse:collapse}
+.rtbl td{padding:10px 0;border-bottom:1px solid var(--bdr);font-size:14px}
+.rtbl tr:last-child td{border-bottom:none}
+.rtbl td:first-child{color:var(--gr);font-weight:600;width:44%}
+.rtbl td:last-child{font-weight:700;color:var(--blk)}
+
+/* ── LOGIN ── */
+.login-outer{max-width:420px;margin:3rem auto;padding:0 1rem}
+.login-logo{text-align:center;margin-bottom:2rem}
+.login-logo .ico-big{width:64px;height:64px;background:var(--blk);border-radius:16px;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.login-logo h2{font-size:20px;font-weight:800}
+.login-logo p{font-size:13px;color:var(--gr);margin-top:4px}
+.demo-hint{background:var(--ambl);border:1px solid #FCD34D;border-radius:var(--r);padding:10px 14px;font-size:12px;color:#92400E;font-weight:600;text-align:center;margin-bottom:1rem}
+.forgot-link{font-size:12.5px;color:var(--blu);font-weight:700;cursor:pointer;text-align:right;margin-top:6px;display:block}.forgot-link:hover{text-decoration:underline}
+
+/* ── FIRST LOGIN BANNER ── */
+.first-banner{background:linear-gradient(135deg,#7C3AED,#5B21B6);color:var(--wh);padding:.75rem 1.75rem;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700}
+.first-banner .dot{width:10px;height:10px;background:#FCD34D;border-radius:50%;flex-shrink:0}
+
+/* ── BO BAR ── */
+.bo-bar{background:var(--blk);padding:.85rem 1.75rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.bo-bar-left{display:flex;align-items:center;gap:12px}
+.bo-bar-logo{width:34px;height:34px;border-radius:8px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1)}
+.bo-title{font-size:13.5px;font-weight:800;color:var(--wh)}
+.bo-dot{width:8px;height:8px;border-radius:50%;background:var(--g);display:inline-block;margin-right:6px}
+.bo-bar-right{display:flex;align-items:center;gap:8px}
+.bo-user-badge{font-size:11.5px;color:#9CA3AF;display:flex;align-items:center;gap:6px}
+.role-pill{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:800}
+.role-admin{background:rgba(124,58,237,.3);color:#C4B5FD}
+.role-collab{background:rgba(12,176,74,.2);color:#6EE7B7}
+.bo-logout{font-size:12px;color:#9CA3AF;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:4px 12px;cursor:pointer;font-family:inherit;font-weight:600;transition:background .2s}
+.bo-logout:hover{background:rgba(255,255,255,.16);color:var(--wh)}
+
+/* ── TABS ── */
+.bo-tabs{background:var(--wh);border-bottom:1px solid var(--bdr);display:flex;padding:0 1.75rem;overflow-x:auto}
+.bo-tab{padding:13px 18px;font-size:13px;font-weight:700;cursor:pointer;color:var(--gr);border-bottom:3px solid transparent;white-space:nowrap;transition:all .18s;user-select:none;position:relative}
+.bo-tab.on{color:var(--g);border-bottom-color:var(--g)}.bo-tab:hover:not(.on){color:var(--blk)}
+.bo-tab.admin-only::after{content:'ADMIN';font-size:8px;background:var(--purl);color:var(--pur);border-radius:4px;padding:1px 5px;font-weight:800;position:absolute;top:8px;right:2px}
+.bo-body{padding:1.75rem}
+
+/* ── STATS ── */
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:1rem;margin-bottom:1.75rem}
+.sc{border-radius:var(--r);padding:1.25rem 1.5rem;color:var(--wh)}
+.sc.g{background:var(--g)}.sc.dk{background:var(--dk)}.sc.b{background:var(--blu)}.sc.a{background:var(--amb)}
+.sc-num{font-size:30px;font-weight:800;line-height:1;margin-bottom:5px}.sc-lbl{font-size:12px;font-weight:600;opacity:.85}
+
+/* ── TABLE ── */
+.sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:1rem;flex-wrap:wrap;gap:10px}
+.sec-hd h3{font-size:15px;font-weight:800;color:var(--blk)}
+.tbw{overflow-x:auto;border-radius:var(--r);border:1px solid var(--bdr)}
+.t{width:100%;border-collapse:collapse;font-size:13px}
+.t thead tr{background:#F9FAFB}
+.t thead th{padding:11px 12px;text-align:left;font-weight:800;color:var(--sub);border-bottom:1px solid var(--bdr);white-space:nowrap;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
+.t thead th.th-chk{width:38px;text-align:center;padding:0 10px}
+.t tbody tr{transition:background .12s;cursor:pointer}
+.t tbody tr:hover{background:#F0FBF4}
+.t tbody tr.selected{background:#E6F7EE}
+.t tbody td{padding:11px 12px;border-bottom:1px solid var(--bdr);color:var(--sub);font-weight:600}
+.t tbody tr:last-child td{border-bottom:none}
+.t tbody td.td-chk{text-align:center;padding:0 10px;cursor:default}
+.t input[type=checkbox]{accent-color:var(--g);width:15px;height:15px;cursor:pointer}
+/* ── OFFLINE BLOCK ── */
+.offline-block{margin-top:1.25rem}
+.offline-status{display:flex;align-items:center;gap:10px;background:var(--wh);border:1.5px solid var(--bdr);border-radius:var(--r);padding:.875rem 1.25rem;font-size:13px;font-weight:700;color:var(--sub);margin-bottom:.75rem}
+.offline-status.online{border-color:var(--g2);background:var(--gl);color:var(--gd)}
+.offline-status.offline{border-color:#FCA5A5;background:var(--redl);color:var(--red)}
+.offline-status.pending{border-color:#FCD34D;background:var(--ambl);color:#92400E}
+.offline-badge{background:var(--amb);color:var(--wh);font-size:11px;font-weight:800;padding:2px 9px;border-radius:20px;margin-left:auto}
+.pending-dot{display:inline-block;width:8px;height:8px;background:var(--amb);border-radius:50%;margin-left:4px;animation:pulse 1.5s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* ── SYNC TABLE ── */
+.sync-ok{color:var(--gd);font-weight:800}
+.sync-wait{color:var(--amb);font-weight:800}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:800}
+/* Surbrillance doublon */
+.t tbody tr.dup-row{background:#FFFBEB}
+.t tbody tr.dup-row:hover{background:#FEF3C7}
+.t tbody tr.dup-row.selected{background:#FEF3C7}
+.b-wait{background:#FEF3C7;color:#92400E}.b-ok{background:#D1FAE5;color:#065F46}.b-chk{background:#DBEAFE;color:#1E40AF}
+.b-admin{background:var(--purl);color:var(--pur)}.b-collab{background:var(--gl);color:var(--gd)}
+.b-sync{background:#F0FDF4;color:#065F46;border:1.5px solid #6EE7B7}
+/* ── CARTE GPS ── */
+#leafletMap{width:100%;height:520px;border-radius:var(--r);border:1px solid var(--bdr);position:relative;z-index:0}
+.map-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:.875rem}
+.map-layer-btn{padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid var(--bdr);background:var(--wh);color:var(--sub);font-family:'Nunito',sans-serif;transition:all .18s}
+.map-layer-btn.on{background:var(--blk);color:var(--wh);border-color:var(--blk)}
+.map-layer-btn:hover:not(.on){border-color:var(--g);color:var(--g)}
+.map-legend{display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;margin-top:.875rem;font-size:12.5px;font-weight:700;color:var(--sub);padding:.75rem 1rem;background:var(--bg);border-radius:var(--r);border:1px solid var(--bdr)}
+.map-legend-dot{width:13px;height:13px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:middle}
+.cluster-count-badge{background:var(--blk);color:var(--wh);font-size:11px;font-weight:800;padding:2px 8px;border-radius:12px;margin-left:6px}
+/* fix Leaflet cluster plugin */
+.marker-cluster-small,.marker-cluster-medium,.marker-cluster-large{background:rgba(12,176,74,.25)!important}
+.marker-cluster-small div,.marker-cluster-medium div,.marker-cluster-large div{background:rgba(12,176,74,.7)!important;color:#fff!important;font-weight:800!important}
+@media(max-width:640px){#leafletMap{height:350px}}
+.sel-st{font-family:'Nunito',sans-serif;font-size:12px;font-weight:700;border:1.5px solid var(--bdr);border-radius:20px;padding:3px 8px;outline:none;cursor:pointer;background:var(--wh);appearance:none}
+
+/* ── BULK BAR ── */
+.bulk-bar{display:none;background:var(--blk);color:var(--wh);padding:10px 1.75rem;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;font-weight:700;border-radius:var(--r);margin-bottom:1rem}
+.bulk-bar.on{display:flex}
+.bulk-bar-left{display:flex;align-items:center;gap:10px}
+.sel-count{background:var(--g);color:var(--wh);border-radius:20px;padding:2px 10px;font-size:12px}
+
+/* ── TOOLBAR ── */
+.toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:1rem}
+.toolbar input[type=text]{padding:9px 14px;border:1.5px solid var(--bdr);border-radius:var(--r);font-size:13px;font-family:inherit;font-weight:600;outline:none;min-width:200px;transition:border-color .2s}
+.toolbar input[type=text]:focus{border-color:var(--g)}
+.toolbar input[type=date]{padding:9px 12px;border:1.5px solid var(--bdr);border-radius:var(--r);font-size:13px;font-family:inherit;font-weight:600;outline:none}
+.toolbar input[type=date]:focus{border-color:var(--g)}
+.toolbar .lbl{font-size:12px;font-weight:700;color:var(--gr)}
+.notice{display:flex;align-items:flex-start;gap:9px;border-left:3px solid var(--amb);border-radius:0 var(--r) var(--r) 0;padding:10px 14px;font-size:12.5px;font-weight:600;margin-bottom:1rem;background:var(--ambl);color:#78350F}
+.notice.info{background:var(--blul);border-left-color:var(--blu);color:#1E3A5F}
+.empty-state{text-align:center;padding:3rem 1rem;color:var(--grl);font-size:14px;font-weight:600}
+.empty-state .ico-e{font-size:32px;margin-bottom:8px;display:block}
+
+/* ── FICHE CLIENT ── */
+.fiche-grid{display:grid;grid-template-columns:1fr 1fr;gap:.75rem 1.5rem;margin-bottom:1rem}
+.fiche-row{display:flex;flex-direction:column;gap:3px;padding:.75rem;background:var(--bg);border-radius:8px}
+.fiche-row.full{grid-column:1/-1}
+.fiche-lbl{font-size:10.5px;font-weight:800;color:var(--grl);text-transform:uppercase;letter-spacing:.05em}
+.fiche-val{font-size:14px;font-weight:700;color:var(--blk)}
+.fiche-status{display:flex;align-items:center;gap:10px;margin-top:.25rem}
+
+/* ── USER CARDS ── */
+.user-card{background:var(--wh);border:1px solid var(--bdr);border-radius:var(--r);padding:1rem 1.25rem;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:.75rem;transition:box-shadow .2s}
+.user-card:hover{box-shadow:var(--sh)}
+.user-av{width:40px;height:40px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;flex-shrink:0}
+.user-info{flex:1;min-width:0}
+.user-name{font-size:14px;font-weight:800;color:var(--blk)}
+.user-email{font-size:12px;color:var(--gr);margin-top:2px}
+.user-meta{font-size:11px;color:var(--grl);margin-top:2px}
+.user-actions{display:flex;gap:6px;align-items:center}
+
+/* ── SETTINGS ── */
+.logo-zone{border:2px dashed var(--bdr);border-radius:var(--r);padding:1.5rem;text-align:center;cursor:pointer;transition:border-color .2s;position:relative}
+.logo-zone:hover{border-color:var(--g)}
+.logo-zone .fz-input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.s-section{margin-bottom:2rem}
+.s-section h4{font-size:14px;font-weight:800;margin-bottom:.75rem;color:var(--blk);padding-bottom:.5rem;border-bottom:1px solid var(--bdr)}
+.color-row{display:flex;align-items:center;gap:12px;margin-bottom:.75rem}
+.color-row label{font-size:13px;font-weight:600;color:var(--sub);min-width:160px}
+.color-row input[type=color]{width:44px;height:32px;border-radius:6px;border:1.5px solid var(--bdr);cursor:pointer;padding:2px}
+
+/* ── FOOTER ── */
+footer{text-align:center;padding:1.5rem;font-size:11.5px;color:var(--grl)}
+footer a{color:var(--gd);text-decoration:none;font-weight:700}
+footer a:hover{text-decoration:underline}
+
+/* ══════════════════════════════════
+   RESPONSIVE — 5 breakpoints
+   ══════════════════════════════════ */
+
+/* ── Tablette large (≤ 1024px) ── */
+@media(max-width:1024px){
+  .sg{grid-template-columns:repeat(2,1fr)}
+  .wrap-wide{padding:1.5rem 1rem 3rem}
+}
+
+/* ── Tablette portrait (≤ 768px) ── */
+@media(max-width:768px){
+  header{padding:0 1rem;height:58px}
+  .logo-text .logo-name{font-size:18px}
+  .hero{padding:2rem 1.25rem}
+  .channels{padding:.5rem 1rem;gap:6px}
+  .ch-tag{font-size:10.5px;padding:2px 8px}
+  .wrap{padding:1.75rem .875rem 3rem}
+  .wrap-wide{padding:1.25rem .875rem 3rem}
+  .card{padding:1.5rem}
+  .modal{padding:1.5rem}
+  .bo-bar{padding:.75rem 1rem}
+  .bo-body{padding:1.25rem 1rem}
+  .bo-tabs{padding:0 1rem}
+  .bo-tab{padding:11px 14px;font-size:12.5px}
+  .fiche-grid{grid-template-columns:1fr 1fr}
+  .s-section{margin-bottom:1.5rem}
+  .color-row label{min-width:120px}
+  /* Table → scroll horizontal */
+  .tbw{-webkit-overflow-scrolling:touch}
+}
+
+/* ── Grand téléphone (≤ 640px) ── */
+@media(max-width:640px){
+  .g2,.fiche-grid{grid-template-columns:1fr}
+  .fiche-row.full{grid-column:1}
+  .sg{grid-template-columns:1fr 1fr}
+  .steps{gap:0}
+  .step-ln{width:30px}
+  .step-lb{font-size:9.5px}
+  .hero{padding:1.75rem 1rem}
+  .hero h1{font-size:18px}
+  .hero-logo-big{width:48px;height:48px}
+  .wrap{padding:1.5rem .75rem 3rem}
+  .card{padding:1.25rem}
+  .modal{padding:1.25rem;border-radius:12px}
+  .modal-hd{font-size:15px}
+  .login-outer{margin-top:2rem;padding:0 .75rem}
+  .bo-bar{flex-wrap:wrap;gap:6px;padding:.65rem .875rem}
+  .bo-bar-left{gap:8px}
+  .bo-title{font-size:12.5px}
+  .bo-user-badge{font-size:11px}
+  .bo-body{padding:1rem .75rem}
+  .bo-tabs{padding:0 .75rem}
+  .bo-tab{padding:10px 12px;font-size:12px}
+  .bulk-bar{padding:.65rem .875rem;font-size:12px;border-radius:8px}
+  .sec-hd{flex-direction:column;align-items:flex-start;gap:8px}
+  .toolbar{gap:8px}
+  .toolbar input[type=text]{min-width:0;width:100%}
+  .toolbar input[type=date]{width:100%}
+  .toolbar .lbl{font-size:11.5px}
+  .sg{gap:.75rem}
+  .sc{padding:1rem 1.125rem}
+  .sc-num{font-size:24px}
+  /* Table → card layout sur mobile */
+  .t thead{display:none}
+  .t tbody tr{display:block;border:1px solid var(--bdr);border-radius:var(--r);margin-bottom:.75rem;padding:.75rem 1rem;background:var(--wh);box-shadow:0 1px 6px rgba(0,0,0,.05)}
+  .t tbody tr.selected{border-color:var(--g);background:var(--gl)}
+  .t tbody td{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border:none;border-bottom:1px solid var(--bdr);font-size:12.5px;gap:8px}
+  .t tbody td:last-child{border-bottom:none;padding-bottom:0}
+  .t tbody td.td-chk{justify-content:flex-start;padding-top:0}
+  .t tbody td::before{content:attr(data-label);color:var(--grl);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;flex-shrink:0;min-width:80px}
+  .t tbody td.td-chk::before{content:''}
+  .user-card{flex-wrap:wrap;gap:8px}
+  .user-actions{flex-wrap:wrap;justify-content:flex-end;width:100%}
+  .cfm-agent-banner .btn{font-size:13px;padding:11px 20px}
+  .modal-foot{flex-direction:column}
+  .modal-foot .btn{width:100%;justify-content:center}
+}
+
+/* ── Téléphone standard (≤ 480px) ── */
+@media(max-width:480px){
+  header{height:54px;padding:0 .875rem}
+  .logo-text .logo-name{font-size:17px}
+  .logo-text .logo-sub{font-size:8.5px}
+  .logo-icon-wrap{width:36px;height:36px;border-radius:7px}
+  .pill{font-size:10px;padding:3px 9px}
+  .hero{padding:1.5rem .875rem}
+  .hero h1{font-size:17px}
+  .hero p{font-size:12px}
+  .channels{flex-wrap:wrap;gap:5px}
+  .sg{grid-template-columns:1fr 1fr;gap:.6rem}
+  .sc{padding:.875rem 1rem}
+  .sc-num{font-size:22px}
+  .sc-lbl{font-size:11px}
+  .card{padding:1rem}
+  .field label{font-size:12px}
+  .field input,.field select,.field textarea{padding:10px 12px;font-size:13.5px}
+  .btn{padding:11px 18px;font-size:13px}
+  .btn-sm{padding:8px 13px;font-size:12px}
+  .btn-xs{padding:5px 9px;font-size:11px}
+  .consent-box{padding:.875rem 1rem}
+  .consent-box label{font-size:12.5px}
+  .cfm h2{font-size:18px}
+  .cfm p{font-size:13px}
+  .cfm-ref{font-size:13px;padding:9px 16px}
+  .first-banner{padding:.65rem .875rem;font-size:12px}
+  .login-logo h2{font-size:17px}
+  .login-logo .ico-big{width:52px;height:52px}
+  .demo-hint{font-size:11px;padding:8px 12px}
+  .bo-tab.admin-only::after{display:none}
+  .user-av{width:34px;height:34px;font-size:12px}
+  .user-name{font-size:13px}
+}
+
+/* ── Très petit écran (≤ 360px) ── */
+@media(max-width:360px){
+  header{height:50px;padding:0 .75rem}
+  .logo-text .logo-name{font-size:15px}
+  .logo-text .logo-sub{display:none}
+  .logo-icon-wrap{width:32px;height:32px}
+  .hdr-right .pill-green{display:none}
+  .hero{padding:1.25rem .75rem}
+  .hero h1{font-size:15px}
+  .wrap{padding:1.25rem .625rem 2.5rem}
+  .card{padding:.875rem}
+  .modal{padding:1rem;border-radius:10px}
+  .sg{grid-template-columns:1fr}
+  .field input,.field select{padding:9px 11px;font-size:13px}
+  .btn-w{font-size:13px;padding:11px 14px}
+  .bo-body{padding:.875rem .625rem}
+  .bo-tabs{padding:0 .5rem}
+  .bo-tab{padding:9px 10px;font-size:11.5px}
+  .channels{display:none}
+  .steps{gap:0}
+  .step-ln{width:20px}
+  .step-c{width:26px;height:26px;font-size:11px}
+  .step-lb{font-size:9px}
+  .cfm h2{font-size:16px}
+  .cfm-ref{font-size:12px;padding:8px 14px;letter-spacing:0}
+  .fiche-grid{grid-template-columns:1fr}
+  .fiche-val{font-size:13px}
+  footer{font-size:10.5px;padding:1.25rem .75rem}
+}
+
+/* ── Ultra-petit (≤ 280px) ── */
+@media(max-width:280px){
+  header{height:46px;padding:0 .5rem}
+  .logo-text .logo-name{font-size:13px}
+  .logo-icon-wrap{width:28px;height:28px;border-radius:6px}
+  .wrap{padding:1rem .5rem 2rem}
+  .card{padding:.75rem}
+  .field input,.field select{padding:8px 10px;font-size:12.5px}
+  .btn-w{font-size:12.5px;padding:10px 12px}
+  .bo-body{padding:.75rem .5rem}
+  .sc-num{font-size:19px}
+}
+</style>
+</head>
+<body>
+
+<div id="toast"></div>
+
+<!-- ════════════ MODALS ════════════ -->
+
+<!-- Fiche client -->
+<div class="overlay" id="modalFiche">
+<div class="modal" style="max-width:580px">
+  <div class="modal-hd">
+    <div class="ico-sm" style="background:var(--blul)">👤</div>
+    <span id="ficheTitle">Fiche abonné</span>
+    <span id="ficheId" style="margin-left:auto;font-size:11px;color:var(--grl);font-weight:600"></span>
+  </div>
+  <div class="fiche-grid" id="ficheContent"></div>
+  <div id="ficheEditZone" style="display:none">
+    <div style="border-top:1px solid var(--bdr);padding-top:1rem;margin-top:.5rem">
+      <p style="font-size:12.5px;color:var(--gr);margin-bottom:1rem;font-weight:600">Modifier les informations de cet abonné :</p>
+      <div class="g2">
+        <div class="field"><label>Nom</label><input type="text" id="fe_nom"/></div>
+        <div class="field"><label>Prénom</label><input type="text" id="fe_prenom"/></div>
+      </div>
+      <div class="g2">
+        <div class="field">
+          <label>Type d'abonné</label>
+          <select id="fe_type"><option>Particulier</option><option>Entreprise</option><option>Administration</option><option>Association</option></select>
+        </div>
+        <div class="field"><label>Référence contrat</label><input type="text" id="fe_contrat" maxlength="9"/><div class="ferr" id="efe_contrat">9 chiffres requis.</div></div>
+      </div>
+      <div class="g2">
+        <div class="field"><label>Téléphone</label><input type="text" id="fe_tel" maxlength="10"/><div class="ferr" id="efe_tel">10 chiffres requis.</div></div>
+        <div class="field"><label>E-mail</label><input type="email" id="fe_email"/><div class="ferr" id="efe_email">Format invalide.</div></div>
+      </div>
+      <div class="field">
+        <label>Statut</label>
+        <select id="fe_statut"><option>En attente</option><option>Validé</option><option>À vérifier</option></select>
+      </div>
+    </div>
+  </div>
+  <div class="modal-foot">
+    <button class="btn btn-o btn-sm" onclick="closeModal('modalFiche')">Fermer</button>
+    <button class="btn btn-amb btn-sm" id="ficheBtnEdit" onclick="toggleFicheEdit()" style="display:none">✏ Modifier</button>
+    <button class="btn btn-g btn-sm" id="ficheBtnSave" onclick="saveFiche()" style="display:none">💾 Enregistrer</button>
+  </div>
+</div>
+</div>
+
+<!-- Supprimer sélection -->
+<div class="overlay" id="modalDelSel">
+<div class="modal" style="max-width:420px">
+  <div class="modal-hd" style="color:var(--red)">
+    <div class="ico-sm" style="background:var(--redl)">🗑</div>
+    Supprimer les enregistrements
+  </div>
+  <p style="font-size:13.5px;color:var(--sub);margin-bottom:.5rem;line-height:1.65" id="delSelMsg"></p>
+  <div class="notice" style="margin-top:.75rem">⚠ Cette action est irréversible. Les données supprimées ne pourront pas être récupérées.</div>
+  <div class="modal-foot">
+    <button class="btn btn-o btn-sm" onclick="closeModal('modalDelSel')">Annuler</button>
+    <button class="btn btn-red btn-sm" onclick="confirmDelSel()">Supprimer définitivement</button>
+  </div>
+</div>
+</div>
+
+<!-- Créer utilisateur -->
+<div class="overlay" id="modalUser">
+<div class="modal">
+  <div class="modal-hd">
+    <div class="ico-sm" style="background:var(--purl)">👥</div>
+    <span id="modalUserTitle">Créer un compte</span>
+  </div>
+  <div class="g2">
+    <div class="field"><label>Prénom <span class="req">*</span></label><input type="text" id="u_prenom"/></div>
+    <div class="field"><label>Nom <span class="req">*</span></label><input type="text" id="u_nom"/></div>
+  </div>
+  <div class="field"><label>E-mail (identifiant) <span class="req">*</span></label><input type="email" id="u_email" placeholder="prenom.nom@sodeci.ci"/><div class="ferr" id="eu_email">E-mail invalide ou déjà utilisé.</div></div>
+  <div class="field">
+    <label>Rôle <span class="req">*</span></label>
+    <select id="u_role" onchange="toggleAgenceField()">
+      <option value="">— Sélectionner —</option>
+      <option value="admin">Administrateur (consultation, téléchargement, gestion, paramètres)</option>
+      <option value="collaborateur">Collaborateur (consultation et téléchargement uniquement)</option>
+      <option value="agent">Agent saisie (accès formulaire uniquement, saisies illimitées)</option>
+    </select>
+    <div class="ferr" id="eu_role">Veuillez sélectionner un rôle.</div>
+  </div>
+  <div class="field" id="agenceField" style="display:none">
+    <label>Agence de rattachement <span class="req">*</span></label>
+    <input type="text" id="u_agence" placeholder="Ex : Agence Cocody, Agence Abobo…" maxlength="60"/>
+    <div class="ferr" id="eu_agence">L'agence est obligatoire pour un agent de saisie.</div>
+    <div class="fhint">Alphanumérique — nom de l'agence SODECI de rattachement de l'agent</div>
+  </div>
+  <div class="field" id="agenceField" style="display:none">
+    <label>Agence de rattachement <span class="req">*</span></label>
+    <input type="text" id="u_agence" placeholder="Ex : Agence Cocody, Agence Abobo…" maxlength="60"/>
+    <div class="ferr" id="eu_agence">L'agence est obligatoire pour un agent de saisie.</div>
+    <div class="fhint">Alphanumérique — nom de l'agence SODECI de rattachement de l'agent</div>
+  </div>
+  <div class="notice info" id="userModalNotice">📧 Un mot de passe provisoire sera généré et envoyé par e-mail. L'utilisateur devra le modifier à sa première connexion.</div>
+  <div class="modal-foot">
+    <button class="btn btn-o btn-sm" onclick="closeModal('modalUser')">Annuler</button>
+    <button class="btn btn-g btn-sm" id="btnSaveUser" onclick="saveUser()">Créer →</button>
+  </div>
+</div>
+</div>
+
+<!-- Mot de passe oublié -->
+<div class="overlay" id="modalForgot">
+<div class="modal" style="max-width:420px">
+  <div class="modal-hd"><div class="ico-sm" style="background:var(--ambl)">🔑</div>Mot de passe oublié</div>
+  <p style="font-size:13px;color:var(--gr);margin-bottom:1.25rem;line-height:1.65">Saisissez votre e-mail. Une notification sera transmise à l'administrateur qui vous enverra un nouveau mot de passe.</p>
+  <div class="field"><label>Votre e-mail <span class="req">*</span></label><input type="email" id="forgot_email" placeholder="votre@email.ci"/><div class="ferr" id="e_forgot">E-mail invalide ou inconnu.</div></div>
+  <div class="modal-foot">
+    <button class="btn btn-o btn-sm" onclick="closeModal('modalForgot')">Annuler</button>
+    <button class="btn btn-g btn-sm" onclick="sendForgot()">Envoyer la demande →</button>
+  </div>
+</div>
+</div>
+
+<!-- Reset MDP utilisateur -->
+<div class="overlay" id="modalResetPwd">
+<div class="modal" style="max-width:400px">
+  <div class="modal-hd"><div class="ico-sm" style="background:var(--ambl)">🔑</div>Réinitialiser le mot de passe</div>
+  <p style="font-size:13px;color:var(--gr);margin-bottom:1rem;line-height:1.65" id="resetPwdMsg"></p>
+  <div class="notice info">📧 Un nouveau MDP provisoire sera généré et envoyé par e-mail.</div>
+  <div class="modal-foot">
+    <button class="btn btn-o btn-sm" onclick="closeModal('modalResetPwd')">Annuler</button>
+    <button class="btn btn-g btn-sm" onclick="confirmResetPwd()">Réinitialiser →</button>
+  </div>
+</div>
+</div>
+
+<!-- Supprimer utilisateur -->
+<div class="overlay" id="modalDelUser">
+<div class="modal" style="max-width:400px">
+  <div class="modal-hd" style="color:var(--red)"><div class="ico-sm" style="background:var(--redl)">🗑</div>Supprimer le compte</div>
+  <p style="font-size:13px;color:var(--gr);line-height:1.65" id="delUserMsg"></p>
+  <div class="modal-foot">
+    <button class="btn btn-o btn-sm" onclick="closeModal('modalDelUser')">Annuler</button>
+    <button class="btn btn-red btn-sm" onclick="confirmDeleteUser()">Supprimer définitivement</button>
+  </div>
+</div>
+</div>
+
+<!-- ════════════ HEADER ════════════ -->
+<header>
+  <div class="logo-area" onclick="goHome()">
+    <div class="logo-icon-wrap" id="hdrLogoWrap">
+      <img id="hdrLogoImg" style="display:none" alt="Logo"/>
+      <svg id="hdrLogoSvg" width="28" height="28" viewBox="0 0 42 42" fill="none">
+        <path d="M11 8Q9 12 9 17L9 32H15L15 17Q15 12 13 8Z" fill="#0CB04A"/>
+        <path d="M29 8Q31 12 31 17L31 32H25L25 17Q25 12 27 8Z" fill="#0CB04A"/>
+        <path d="M9 32Q15 36 21 32Q27 28 33 32L33 36Q27 40 21 36Q15 32 9 36Z" fill="#0CB04A"/>
+      </svg>
+    </div>
+    <div class="logo-text">
+      <div class="logo-name" id="hdrName">SODE<b>CI</b></div>
+      <div class="logo-sub" id="hdrSub">Espace abonné</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <span class="pill pill-green">🔒 Sécurisé</span>
+    <span id="hdrAgentBadge" style="display:none;background:#EFF6FF;color:#1558A0;padding:5px 12px;border-radius:20px;font-size:12px;font-weight:700;border:1.5px solid #BFDBFE">👤 <span id="hdrAgentName"></span></span>
+    <button class="pill pill-gray" id="btnCRC" onclick="showView('viewLogin')" style="display:none">Accès CRC ›</button>
+  </div>
+</header>
+
+<!-- ════════════ VUE 1 : FORMULAIRE ════════════ -->
+<div class="view" id="viewForm">
+  <div class="hero" id="heroZone" style="background:linear-gradient(135deg,#0F1512 0%,#1A3A24 100%)">
+    <div class="hero-logo-big" id="heroLogoWrap">
+      <img id="heroLogoImg" style="display:none" alt="Logo"/>
+      <svg id="heroLogoSvg" width="36" height="36" viewBox="0 0 42 42" fill="none">
+        <path d="M11 8Q9 12 9 17L9 32H15L15 17Q15 12 13 8Z" fill="#0CB04A"/>
+        <path d="M29 8Q31 12 31 17L31 32H25L25 17Q25 12 27 8Z" fill="#0CB04A"/>
+        <path d="M9 32Q15 36 21 32Q27 28 33 32L33 36Q27 40 21 36Q15 32 9 36Z" fill="#0CB04A"/>
+      </svg>
+    </div>
+    <h1>Mise à jour de vos <span>coordonnées</span></h1>
+    <p>Société de Distribution d'Eau de la Côte d'Ivoire — Plateforme de collecte et de mise à jour des données abonnés</p>
+  </div>
+  <div class="channels">
+    <span style="font-weight:800;color:#0F6B2C">Accès via :</span>
+    <span class="ch-tag">📷 QR Code agences</span>
+    <span class="ch-tag">📘 Facebook SODECI</span>
+    <span class="ch-tag">📱 SMS</span>
+    <span class="ch-tag">🌐 sodeci.ci</span>
+  </div>
+  <div class="wrap">
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-ico"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M7 1a3 3 0 100 6A3 3 0 007 1zM2 12c0-2.2 2.2-4 5-4s5 1.8 5 4" stroke="#0CB04A" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+        Formulaire abonné
+      </div>
+      <div class="g2">
+        <div class="field"><label>Nom <span class="req">*</span></label><input type="text" id="f_nom" placeholder="Ex : KOUASSI" autocomplete="family-name"/><div class="ferr" id="e_nom">Minimum 2 caractères.</div></div>
+        <div class="field"><label>Prénom(s) <span class="req">*</span></label><input type="text" id="f_prenom" placeholder="Ex : Jean-Marie" autocomplete="given-name"/><div class="ferr" id="e_prenom">Minimum 2 caractères.</div></div>
+      </div>
+      <div class="g2">
+        <div class="field">
+          <label>Type d'abonné <span class="req">*</span></label>
+          <select id="f_type"><option value="">— Sélectionner —</option><option>Particulier</option><option>Entreprise</option><option>Administration</option><option>Association</option></select>
+          <div class="ferr" id="e_type">Veuillez sélectionner un type.</div>
+        </div>
+        <div class="field"><label>Référence contrat <span class="req">*</span></label><input type="text" id="f_contrat" placeholder="9 chiffres" maxlength="9" inputmode="numeric" oninput="filterDigits(this)"/><div class="ferr" id="e_contrat">Exactement 9 chiffres requis.</div></div>
+      </div>
+      <div class="g2">
+        <div class="field"><label>Numéro de téléphone <span class="req">*</span></label><input type="tel" id="f_tel" placeholder="10 chiffres" maxlength="10" inputmode="numeric" oninput="filterDigits(this)"/><div class="ferr" id="e_tel">Exactement 10 chiffres requis.</div></div>
+        <div class="field"><label>Adresse e-mail <span class="opt">(facultatif)</span></label><input type="email" id="f_email" placeholder="exemple@domaine.com"/><div class="ferr" id="e_email">Format invalide.</div></div>
+      </div>
+      <div class="consent-box" style="background:var(--blul);border-color:#93C5FD;margin:1.5rem 0">
+        <div>
+          <div style="font-size:11px;font-weight:800;color:var(--blu);letter-spacing:.05em;text-transform:uppercase;margin-bottom:5px">ℹ Traitement des données personnelles</div>
+          <p style="font-size:13px;color:#1E3A5F;line-height:1.7;margin:0">Les informations collectées dans ce formulaire sont utilisées par la <strong>SODECI</strong> dans le cadre de la mise à jour des données clients et de la communication liée aux contrats d'abonnement. Elles sont traitées de manière confidentielle et ne sont pas transmises à des tiers.</p>
+        </div>
+      </div>
+      <button class="btn btn-g btn-w" onclick="goRecap()">Vérifier mes informations →</button>
+    </div>
+    <p style="font-size:11.5px;color:var(--grl);text-align:center">Les champs marqués <span style="color:var(--red);font-weight:700">*</span> sont obligatoires.</p>
+
+    <!-- ── BLOC HORS-LIGNE ── -->
+    <div class="offline-block" id="offlineBlock">
+      <div class="offline-status" id="offlineStatus">
+        <span id="offlineIcon">📡</span>
+        <span id="offlineLabel">Vérification de la connexion…</span>
+        <span class="offline-badge" id="pendingBadge" style="display:none"></span>
+      </div>
+      <button class="btn btn-w" id="syncBtn" onclick="syncPending()" style="display:none;background:var(--amb);color:var(--wh);font-size:13px;padding:11px 18px">
+        🔄 Synchroniser les données en attente
+      </button>
+      <p style="font-size:11px;color:var(--grl);text-align:center;margin-top:.5rem" id="offlineHint"></p>
+    </div><!-- /.offline-block -->
+  </div><!-- /.wrap -->
+  <footer>&copy; 2025 SODECI s.a. | <a href="#">Mentions légales</a> | <a href="#">Confidentialité</a> | <a href="#">20 30 60 00</a></footer>
+</div>
+
+<!-- ════════════ VUE 2 : RECAP ════════════ -->
+<div class="view" id="viewRecap">
+  <div class="wrap">
+    <div class="steps">
+      <div class="step-nd"><div class="step-c done">✓</div><div class="step-lb done">Saisie</div></div>
+      <div class="step-ln done"></div>
+      <div class="step-nd"><div class="step-c active">2</div><div class="step-lb active">Vérification</div></div>
+      <div class="step-ln"></div>
+      <div class="step-nd"><div class="step-c">3</div><div class="step-lb">Confirmation</div></div>
+    </div>
+    <div class="card">
+      <div class="card-hd">
+        <div class="card-ico"><svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 7h10M7 2l5 5-5 5" stroke="#0CB04A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        Vérification de vos informations
+      </div>
+      <p style="font-size:13px;color:var(--gr);margin-bottom:1.25rem;line-height:1.6">Vérifiez les informations avant de valider définitivement.</p>
+      <table class="rtbl" id="recapTable"></table>
+      <div class="btn-row">
+        <button class="btn btn-o" onclick="showView('viewForm')" style="padding:12px 18px">← Modifier</button>
+        <button class="btn btn-g" onclick="submitFormOffline()">Valider ✓</button>
+      </div>
+    </div>
+  </div>
+  <footer>&copy; 2025 SODECI s.a.</footer>
+</div>
+
+<!-- ════════════ VUE 3 : CONFIRM ════════════ -->
+<div class="view" id="viewConfirm">
+  <div class="wrap">
+    <div class="card">
+      <div class="cfm">
+        <div class="cfm-ico">
+          <svg width="44" height="44" viewBox="0 0 44 44" fill="none"><circle cx="22" cy="22" r="22" fill="#E6F7EE"/><path d="M13 22.5L19 28.5L31 16" stroke="#0CB04A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h2>Informations enregistrées avec succès.</h2>
+        <p>Après vérification par le Centre de Relation Client (CRC), les coordonnées seront mises à jour dans les systèmes SODECI.</p>
+        <div class="cfm-ref" id="cfmRef">Référence : SODECI-2026-XXXXXX</div>
+      </div>
+      <!-- Bandeau mode agent -->
+      <div class="cfm-agent-banner" id="agentBanner">
+        <p>✅ Saisie enregistrée. Vous pouvez passer à l'abonné suivant.</p>
+        <button class="btn" onclick="resetFormAgent()">➕ Saisir un nouvel abonné</button>
+      </div>
+    </div>
+    <div style="text-align:center;margin-top:1.5rem">
+      <p style="font-size:13px;color:var(--gr);line-height:1.7">Pour toute question : <strong style="color:var(--blk)">CRC SODECI</strong> — Tél. <strong style="color:var(--g)">20 30 60 00</strong></p>
+    </div>
+  </div>
+  <footer>&copy; 2025 SODECI s.a.</footer>
+</div>
+
+<!-- ════════════ VUE 4 : LOGIN ════════════ -->
+<div class="view on" id="viewLogin">
+  <div class="login-outer">
+    <div class="login-logo">
+      <div class="ico-big" id="loginLogoWrap">
+        <img id="loginLogoImg" style="display:none" alt="Logo"/>
+        <svg id="loginLogoSvg" width="36" height="36" viewBox="0 0 42 42" fill="none">
+          <path d="M11 8Q9 12 9 17L9 32H15L15 17Q15 12 13 8Z" fill="#0CB04A"/>
+          <path d="M29 8Q31 12 31 17L31 32H25L25 17Q25 12 27 8Z" fill="#0CB04A"/>
+          <path d="M9 32Q15 36 21 32Q27 28 33 32L33 36Q27 40 21 36Q15 32 9 36Z" fill="#0CB04A"/>
+        </svg>
+      </div>
+      <h2>Plateforme SODECI</h2>
+      <p>Mise à jour des coordonnées abonnés</p>
+    </div>
+    <div class="demo-hint" style="background:#F0FDF4;border-color:#B7E4CA;color:#0F6B2C">🔒 Accès réservé au personnel SODECI et prestataires autorisés</div>
+    <div class="card">
+      <div class="field"><label>Identifiant (e-mail)</label><input type="email" id="loginEmail" placeholder="votre@email.ci" autocomplete="username"/></div>
+      <div class="field">
+        <label>Mot de passe</label>
+        <div class="pwd-wrap"><input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()"/><button class="pwd-toggle" onclick="togglePwd('loginPass',this)" tabindex="-1">👁</button></div>
+      </div>
+      <span class="forgot-link" onclick="openModal('modalForgot')">Mot de passe oublié ?</span>
+      <p style="font-size:12px;color:var(--red);font-weight:700;margin-top:8px;display:none" id="loginErr">Identifiant ou mot de passe incorrect.</p>
+      <button class="btn btn-g btn-w" onclick="doLogin()" style="margin-top:1rem">Se connecter →</button>
+    </div>
+    <p style="text-align:center;margin-top:1.25rem;font-size:12px;color:var(--grl)">
+      Pour obtenir un accès, contactez votre administrateur SODECI.
+    </p>
+  </div>
+</div>
+
+<!-- ════════════ VUE 5 : CHANGE PASSWORD ════════════ -->
+<div class="view" id="viewChangePwd">
+  <div class="first-banner"><span class="dot"></span>Première connexion — vous devez définir un nouveau mot de passe avant d'accéder au backoffice.</div>
+  <div class="login-outer" style="margin-top:2rem">
+    <div class="card">
+      <div class="card-hd"><div class="card-ico" style="background:var(--ambl)">🔑</div>Définir votre mot de passe</div>
+      <p style="font-size:13px;color:var(--gr);margin-bottom:1.25rem;line-height:1.65">Choisissez un mot de passe personnel d'au moins <strong>6 caractères</strong>.</p>
+      <div class="field">
+        <label>Nouveau mot de passe <span class="req">*</span></label>
+        <div class="pwd-wrap"><input type="password" id="newPwd1" placeholder="Min. 6 caractères" oninput="pwdStrength(this.value,'pwdBar','pwdLbl')"/><button class="pwd-toggle" onclick="togglePwd('newPwd1',this)" tabindex="-1">👁</button></div>
+        <div class="pwd-str"><div class="pwd-str-bar" id="pwdBar" style="width:0;background:var(--red)"></div></div>
+        <div class="fhint" id="pwdLbl"></div>
+        <div class="ferr" id="e_newPwd1">Minimum 6 caractères requis.</div>
+      </div>
+      <div class="field">
+        <label>Confirmer <span class="req">*</span></label>
+        <div class="pwd-wrap"><input type="password" id="newPwd2" placeholder="Répétez"/><button class="pwd-toggle" onclick="togglePwd('newPwd2',this)" tabindex="-1">👁</button></div>
+        <div class="ferr" id="e_newPwd2">Les mots de passe ne correspondent pas.</div>
+      </div>
+      <button class="btn btn-g btn-w" onclick="saveNewPwd()">Accéder au backoffice →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ VUE 6 : BACKOFFICE ════════════ -->
+<div class="view" id="viewBO">
+  <div class="bo-bar">
+    <div class="bo-bar-left">
+      <div class="bo-bar-logo" id="boLogoWrap">
+        <img id="boLogoImg" style="display:none" alt="Logo"/>
+        <svg id="boLogoSvg" width="22" height="22" viewBox="0 0 42 42" fill="none">
+          <path d="M11 8Q9 12 9 17L9 32H15L15 17Q15 12 13 8Z" fill="#0CB04A"/>
+          <path d="M29 8Q31 12 31 17L31 32H25L25 17Q25 12 27 8Z" fill="#0CB04A"/>
+          <path d="M9 32Q15 36 21 32Q27 28 33 32L33 36Q27 40 21 36Q15 32 9 36Z" fill="#0CB04A"/>
+        </svg>
+      </div>
+      <div class="bo-title"><span class="bo-dot"></span>SODECI — Backoffice CRC</div>
+    </div>
+    <div class="bo-bar-right">
+      <div class="bo-user-badge"><span id="boUserName">—</span><span class="role-pill" id="boRolePill">—</span></div>
+      <button class="bo-logout" onclick="doLogout()">Déconnexion</button>
+    </div>
+  </div>
+
+  <div class="bo-tabs">
+    <div class="bo-tab on" id="tab1" onclick="switchTab(1)">📋 Suivi</div>
+    <div class="bo-tab" id="tab2" onclick="switchTab(2)">📊 Statistiques</div>
+    <div class="bo-tab" id="tab5" onclick="switchTab(5)">📶 Synchronisation <span class="pending-dot" id="pendingDot" style="display:none"></span></div>
+    <div class="bo-tab" id="tab6" onclick="switchTab(6)">🗺 Carte GPS</div>
+    <div class="bo-tab" id="tab7" onclick="switchTab(7)">📈 Cadence agents</div>
+    <div class="bo-tab admin-only" id="tab3" onclick="switchTab(3)">👥 Utilisateurs</div>
+    <div class="bo-tab admin-only" id="tab4" onclick="switchTab(4)">⚙ Paramètres</div>
+  </div>
+
+  <!-- TAB 1 : SUIVI -->
+  <div id="boTab1" class="bo-body">
+    <div class="sec-hd">
+      <h3>Formulaires reçus</h3>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-o btn-sm" onclick="renderTable()">🔄 Actualiser</button>
+        <button class="btn btn-g btn-sm" onclick="exportXLS()">⬇ Exporter XLS</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <input type="text" id="searchQ" placeholder="🔍 Nom, contrat, téléphone…" oninput="renderTable()"/>
+      <span class="lbl">Du</span><input type="date" id="dateFrom" onchange="renderTable()"/>
+      <span class="lbl">au</span><input type="date" id="dateTo" onchange="renderTable()"/>
+      <button class="btn btn-o btn-sm" onclick="clearFilters()">Effacer</button>
+    </div>
+    <!-- Bulk action bar -->
+    <div class="bulk-bar" id="bulkBar">
+      <div class="bulk-bar-left">
+        <span class="sel-count" id="selCount">0</span>
+        enregistrement(s) sélectionné(s)
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-o btn-xs" onclick="exportSelected()">⬇ Exporter sélection</button>
+        <button class="btn btn-red btn-xs" id="btnDelSel" onclick="openDelSel()" style="display:none">🗑 Supprimer</button>
+      </div>
+    </div>
+    <div class="tbw">
+      <table class="t" id="boTable">
+        <thead>
+          <tr>
+            <th class="th-chk"><input type="checkbox" id="chkAll" onchange="toggleAll(this.checked)" title="Tout sélectionner"/></th>
+            <th>#</th><th>Nom</th><th>Prénom</th><th>Type</th>
+            <th>Contrat</th><th>Téléphone</th><th>E-mail</th><th>Agent</th><th>Agence</th><th>Date</th><th>Statut</th>
+          </tr>
+        </thead>
+        <tbody id="boTbody"></tbody>
+      </table>
+    </div>
+    <div id="boEmpty" class="empty-state" style="display:none"><span class="ico-e">📭</span>Aucun résultat.</div>
+    <div id="boCount" style="font-size:12px;color:var(--grl);margin-top:.75rem;text-align:right;font-weight:600"></div>
+  </div>
+
+  <!-- TAB 2 : STATS -->
+  <div id="boTab2" class="bo-body" style="display:none">
+    <div class="sg" id="statsGrid"></div>
+    <div class="notice">ℹ Les doublons sont signalés ici uniquement et ne bloquent pas la saisie des abonnés.</div>
+    <div class="sec-hd" style="margin-top:1.5rem"><h3>Références contrat en doublon</h3></div>
+    <div class="tbw">
+      <table class="t"><thead><tr><th>Référence</th><th>Saisies</th><th>Noms</th><th>Statut recommandé</th></tr></thead>
+        <tbody id="dupTbody"></tbody>
+      </table>
+    </div>
+    <div id="dupEmpty" class="empty-state" style="display:none"><span class="ico-e">✅</span>Aucun doublon.</div>
+    <div class="sec-hd" style="margin-top:2rem"><h3>Export par plage de dates</h3></div>
+    <div class="card" style="max-width:480px">
+      <div class="toolbar" style="margin-bottom:1rem">
+        <span class="lbl">Du</span><input type="date" id="expFrom"/>
+        <span class="lbl">au</span><input type="date" id="expTo"/>
+      </div>
+      <button class="btn btn-g" onclick="exportRange()">⬇ Générer Excel</button>
+    </div>
+  </div>
+
+  <!-- TAB 5 : SYNCHRONISATION -->
+  <div id="boTab5" class="bo-body" style="display:none">
+    <div class="sec-hd" style="margin-bottom:1.5rem">
+      <h3>Données hors-ligne — Synchronisation</h3>
+      <div id="boConnStatus" style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700"></div>
+    </div>
+
+    <!-- Compteurs statut -->
+    <div class="sg" style="max-width:600px">
+      <div class="sc g" style="cursor:pointer" onclick="filterSyncTab('synced')">
+        <div class="sc-num" id="cntSynced">0</div>
+        <div class="sc-lbl">✅ Synchronisés</div>
+      </div>
+      <div class="sc a" style="cursor:pointer" onclick="filterSyncTab('pending')">
+        <div class="sc-num" id="cntPending">0</div>
+        <div class="sc-lbl">⏳ En attente de sync</div>
+      </div>
+    </div>
+
+    <!-- Action sync -->
+    <div class="card" style="max-width:560px;margin-bottom:1.5rem" id="syncActionCard">
+      <p style="font-size:13.5px;color:var(--sub);line-height:1.65;margin-bottom:1.25rem" id="syncActionMsg"></p>
+      <button class="btn btn-g" id="boSyncBtn" onclick="syncPending()" style="display:none">🔄 Synchroniser maintenant</button>
+      <button class="btn btn-g" onclick="renderSyncTab()" style="margin-left:8px">🔄 Actualiser</button>
+    </div>
+
+    <!-- Filtre -->
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem;flex-wrap:wrap">
+      <span style="font-size:12.5px;font-weight:700;color:var(--gr)">Afficher :</span>
+      <button class="btn btn-xs" id="sfAll" onclick="filterSyncTab('all')" style="background:var(--blk);color:var(--wh)">Tous</button>
+      <button class="btn btn-xs btn-o" id="sfPend" onclick="filterSyncTab('pending')">⏳ En attente</button>
+      <button class="btn btn-xs btn-o" id="sfSync" onclick="filterSyncTab('synced')">✅ Synchronisés</button>
+    </div>
+
+    <div class="tbw">
+      <table class="t">
+        <thead><tr>
+          <th>#</th><th>Nom</th><th>Prénom</th><th>Contrat</th><th>Téléphone</th><th>Date saisie</th><th>Statut sync</th>
+        </tr></thead>
+        <tbody id="syncTbody"></tbody>
+      </table>
+    </div>
+    <div id="syncEmpty" class="empty-state" style="display:none"><span class="ico-e">📭</span>Aucune donnée.</div>
+  </div>
+
+  <!-- TAB 6 : CARTE GPS -->
+  <div id="boTab6" class="bo-body" style="display:none">
+    <div class="sec-hd">
+      <h3>Tableau de bord GPS — Localisation des saisies</h3>
+      <button class="btn btn-o btn-sm" onclick="loadLeafletThen(()=>{renderMap();renderMapTable();})">🔄 Actualiser</button>
+    </div>
+
+    <!-- KPI -->
+    <div class="sg" style="margin-bottom:1.25rem">
+      <div class="sc dk"><div class="sc-num" id="mapStatTotal">0</div><div class="sc-lbl">Total saisies</div></div>
+      <div class="sc g"><div class="sc-num" id="mapStatGPS">0</div><div class="sc-lbl">Géolocalisées</div></div>
+      <div class="sc b"><div class="sc-num" id="mapStatOnline">0</div><div class="sc-lbl">En ligne 📶</div></div>
+      <div class="sc a"><div class="sc-num" id="mapStatOffline">0</div><div class="sc-lbl">Hors-ligne SYNC 📵</div></div>
+    </div>
+
+    <!-- Barre d'outils carte -->
+    <div class="map-toolbar">
+      <span style="font-size:12px;font-weight:700;color:var(--gr)">Fond de carte :</span>
+      <button class="map-layer-btn on" id="lyrStreet" onclick="setLayer('street')">🗺 Plan</button>
+      <button class="map-layer-btn" id="lyrSat" onclick="setLayer('satellite')">🛰 Satellite</button>
+      <button class="map-layer-btn" id="lyrTopo" onclick="setLayer('topo')">⛰ Terrain</button>
+      <button class="map-layer-btn" id="btnFitCI" onclick="fitCoteDIvoire()" title="Recentrer sur la Côte d'Ivoire" style="margin-left:.5rem">🇨🇮 CI</button>
+    </div>
+
+    <!-- Carte -->
+    <div id="leafletMap"></div>
+
+    <!-- Légende -->
+    <div class="map-legend">
+      <span><span class="map-legend-dot" style="background:#0CB04A;border:2px solid #065F46"></span>Saisie en ligne (GPS précis)</span>
+      <span><span class="map-legend-dot" style="background:#D97706;border:2px solid #92400E"></span>Saisie hors-ligne SYNC</span>
+      <span style="margin-left:auto;font-size:11.5px;color:var(--grl);font-weight:600">Clic → fiche abonné &nbsp;|&nbsp; Double-clic → Google Maps</span>
+    </div>
+
+    <!-- Notice analyse -->
+    <div class="notice info" style="margin-top:1rem">
+      💡 Cochez les saisies dans le tableau ci-dessous puis cliquez <strong>Afficher sur la carte</strong> pour les visualiser. Clic sur un point → fiche abonné. Double-clic → Google Maps.
+    </div>
+
+    <!-- Sélecteur de points GPS -->
+    <div class="sec-hd" style="margin-top:1.5rem">
+      <h3>Saisies géolocalisées <span class="cluster-count-badge" id="gpsSelCount">0 sélectionné(s)</span></h3>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-xs btn-o" onclick="selectAllGPS(true)">Tout sélectionner</button>
+        <button class="btn btn-xs btn-o" onclick="selectAllGPS(false)">Tout désélectionner</button>
+        <button class="btn btn-xs btn-g" onclick="applyGPSSelection()">📍 Afficher sur la carte →</button>
+      </div>
+    </div>
+    <div style="border:1px solid var(--bdr);border-radius:var(--r);max-height:260px;overflow-y:auto;margin-bottom:1rem" id="gpsSelectorList"></div>
+
+    <div id="mapNoData" class="empty-state" style="display:none;margin-top:1rem">
+      <span class="ico-e">📍</span>
+      Aucune saisie géolocalisée disponible pour le moment.<br/>
+      <span style="font-size:12px;color:var(--grl)">Les coordonnées GPS sont capturées automatiquement lors de la validation de chaque formulaire sur l'appareil de l'agent.</span>
+    </div>
+
+    <!-- Tableau -->
+    <div class="sec-hd" style="margin-top:2rem">
+      <h3>Saisies géolocalisées <span class="cluster-count-badge" id="gpsCount">0</span></h3>
+      <a id="exportGPS" href="#" onclick="exportGPSCsv(event)" class="btn btn-o btn-sm">⬇ Export CSV</a>
+    </div>
+    <div class="tbw">
+      <table class="t">
+        <thead><tr>
+          <th>#</th><th>Nom</th><th>Prénom</th><th>Agent</th><th>Contrat</th>
+          <th>Lat</th><th>Lng</th><th>Précision</th><th>Date</th><th>Mode</th><th>Google Maps</th>
+        </tr></thead>
+        <tbody id="mapTbody"></tbody>
+      </table>
+    </div>
+    <div id="mapTbEmpty" class="empty-state" style="display:none"><span class="ico-e">📭</span>Aucune donnée GPS.</div>
+  </div>
+
+  <!-- TAB 7 : CADENCE AGENTS -->
+  <div id="boTab7" class="bo-body" style="display:none">
+    <div class="sec-hd">
+      <h3>Cadence de saisie par agent</h3>
+      <button class="btn btn-o btn-sm" onclick="renderCadence()">🔄 Actualiser</button>
+    </div>
+    <div class="notice info">📊 Saisies identifiées automatiquement quand l'agent est connecté avec son compte.</div>
+    <div class="sg" id="cadenceStats" style="margin-bottom:1.5rem"></div>
+
+    <!-- Classement agents -->
+    <div class="sec-hd">
+      <h3>Classement agents</h3>
+      <button class="btn btn-g btn-sm" onclick="exportCadenceXLS()">⬇ Exporter XLS</button>
+    </div>
+    <div class="tbw">
+      <table class="t">
+        <thead><tr>
+          <th class="th-chk"><input type="checkbox" id="chkCadAll" onchange="toggleCadAll(this.checked)"/></th>
+          <th>Rang</th><th>Agent</th><th>Total saisies</th><th>En ligne</th><th>Hors-ligne</th><th>Dernière saisie</th><th>Progression</th>
+        </tr></thead>
+        <tbody id="cadenceTbody"></tbody>
+      </table>
+    </div>
+    <div id="cadenceEmpty" class="empty-state" style="display:none">
+      <span class="ico-e">👥</span>Aucune saisie avec identification d'agent.<br/>
+      <span style="font-size:12px;color:var(--grl)">Les saisies sont identifiées quand l'agent est connecté avec son compte.</span>
+    </div>
+
+    <!-- Barre actions sélection -->
+    <div class="bulk-bar" id="cadenceBulkBar">
+      <div class="bulk-bar-left"><span class="sel-count" id="cadenceSelCount">0</span> agent(s) sélectionné(s)</div>
+      <button class="btn btn-g btn-xs" onclick="exportCadenceSelXLS()">⬇ Exporter sélection XLS</button>
+    </div>
+
+    <!-- Détail filtrable -->
+    <div class="sec-hd" style="margin-top:2rem">
+      <h3>Détail des saisies <span class="cluster-count-badge" id="cadenceDetailCount">0</span></h3>
+      <button class="btn btn-g btn-sm" onclick="exportDetailXLS()">⬇ Exporter XLS</button>
+    </div>
+
+    <!-- Filtres détail -->
+    <div class="toolbar" style="flex-wrap:wrap;gap:8px;margin-bottom:1rem">
+      <select id="cdf_agent" onchange="renderCadenceDetail()" style="padding:9px 12px;border:1.5px solid var(--bdr);border-radius:var(--r);font-size:13px;font-family:inherit;font-weight:600;outline:none">
+        <option value="">👤 Tous les agents</option>
+      </select>
+      <input type="text" id="cdf_nom" placeholder="🔍 Nom abonné" oninput="renderCadenceDetail()" style="padding:9px 12px;border:1.5px solid var(--bdr);border-radius:var(--r);font-size:13px;font-family:inherit;font-weight:600;outline:none;min-width:140px"/>
+      <input type="text" id="cdf_contrat" placeholder="Référence contrat" oninput="renderCadenceDetail()" style="padding:9px 12px;border:1.5px solid var(--bdr);border-radius:var(--r);font-size:13px;font-family:inherit;font-weight:600;outline:none;min-width:150px"/>
+      <input type="text" id="cdf_agence" placeholder="🏢 Agence" oninput="renderCadenceDetail()" style="padding:9px 12px;border:1.5px solid var(--bdr);border-radius:var(--r);font-size:13px;font-family:inherit;font-weight:600;outline:none;min-width:140px"/>
+        <option value="">📶 Tous les modes</option>
+        <option value="online">En ligne</option>
+        <option value="sync">Hors-ligne (SYNC)</option>
+      </select>
+      <select id="cdf_type" onchange="renderCadenceDetail()" style="padding:9px 12px;border:1.5px solid var(--bdr);border-radius:var(--r);font-size:13px;font-family:inherit;font-weight:600;outline:none">
+        <option value="">🏠 Tous les types</option>
+        <option>Particulier</option><option>Entreprise</option><option>Administration</option><option>Association</option>
+      </select>
+      <span class="lbl">Du</span><input type="date" id="cdf_from" onchange="renderCadenceDetail()"/>
+      <span class="lbl">au</span><input type="date" id="cdf_to" onchange="renderCadenceDetail()"/>
+      <button class="btn btn-o btn-sm" onclick="clearCadenceFilters()">Effacer</button>
+    </div>
+
+    <div class="tbw">
+      <table class="t">
+        <thead><tr>
+          <th class="th-chk"><input type="checkbox" id="chkDetAll" onchange="toggleDetAll(this.checked)"/></th>
+          <th>#</th><th>Agent</th><th>Agence</th><th>Nom abonné</th><th>Prénom</th><th>Type</th><th>Contrat</th><th>Téléphone</th><th>Email</th><th>Date</th><th>Mode</th>
+        </tr></thead>
+        <tbody id="cadenceDetailTbody"></tbody>
+      </table>
+    </div>
+    <div id="cadenceDetailEmpty" class="empty-state" style="display:none"><span class="ico-e">📭</span>Aucune saisie.</div>
+
+    <!-- Barre actions détail -->
+    <div class="bulk-bar" id="detailBulkBar">
+      <div class="bulk-bar-left"><span class="sel-count" id="detailSelCount">0</span> ligne(s) sélectionnée(s)</div>
+      <button class="btn btn-g btn-xs" onclick="exportDetailSelXLS()">⬇ Exporter sélection XLS</button>
+    </div>
+  </div>
+
+  <!-- TAB 3 : UTILISATEURS -->
+  <div id="boTab3" class="bo-body" style="display:none">
+    <div class="sec-hd">
+      <h3>Gestion des utilisateurs</h3>
+      <button class="btn btn-g btn-sm" onclick="openCreateUser()">+ Créer un compte</button>
+    </div>
+    <div class="notice info">ℹ Les collaborateurs accèdent au backoffice en lecture seule (consultation + téléchargement). Seuls les administrateurs peuvent créer des comptes et modifier les paramètres.</div>
+    <div id="userList"></div>
+    <div id="userEmpty" class="empty-state" style="display:none"><span class="ico-e">👥</span>Aucun utilisateur.</div>
+    <div id="resetSection" style="margin-top:2rem;display:none">
+      <div class="sec-hd"><h3>🔔 Demandes de réinitialisation en attente</h3></div>
+      <div id="resetList"></div>
+    </div>
+  </div>
+
+  <!-- TAB 4 : PARAMÈTRES -->
+  <div id="boTab4" class="bo-body" style="display:none">
+    <div style="max-width:720px">
+
+      <div class="s-section">
+        <h4>🖼 Logo principal (espace abonné + en-tête)</h4>
+        <div class="logo-zone" id="lzMain">
+          <input type="file" class="fz-input" accept="image/*" onchange="previewLogo('main',this)"/>
+          <img id="lpMain" style="max-height:64px;margin:0 auto 8px;display:none"/>
+          <div id="llMain" style="font-size:12.5px;color:var(--gr);font-weight:600">📁 Cliquez pour choisir une image (PNG, JPG, SVG)</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-g btn-sm" onclick="applyLogo('main')">Appliquer</button>
+          <button class="btn btn-o btn-sm" onclick="resetLogo('main')">Réinitialiser</button>
+        </div>
+      </div>
+
+      <div class="s-section">
+        <h4>🖼 Logo backoffice (barre de navigation)</h4>
+        <div class="logo-zone" id="lzBO">
+          <input type="file" class="fz-input" accept="image/*" onchange="previewLogo('bo',this)"/>
+          <img id="lpBO" style="max-height:64px;margin:0 auto 8px;display:none"/>
+          <div id="llBO" style="font-size:12.5px;color:var(--gr);font-weight:600">📁 Cliquez pour choisir une image (PNG, JPG, SVG)</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-g btn-sm" onclick="applyLogo('bo')">Appliquer</button>
+          <button class="btn btn-o btn-sm" onclick="resetLogo('bo')">Réinitialiser</button>
+        </div>
+      </div>
+
+      <div class="s-section">
+        <h4>🖼 Bannière espace abonné</h4>
+        <p style="font-size:12.5px;color:var(--gr);margin-bottom:1rem;line-height:1.6">Image de fond affichée dans le bandeau vert/noir en haut de la page abonné.</p>
+        <div class="logo-zone" id="lzBanner">
+          <input type="file" class="fz-input" accept="image/*" onchange="previewLogo('banner',this)"/>
+          <img id="lpBanner" style="max-height:80px;margin:0 auto 8px;display:none;border-radius:8px;object-fit:cover;width:100%"/>
+          <div id="llBanner" style="font-size:12.5px;color:var(--gr);font-weight:600">📁 Cliquez pour choisir une image de bannière</div>
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button class="btn btn-g btn-sm" onclick="applyLogo('banner')">Appliquer</button>
+          <button class="btn btn-o btn-sm" onclick="resetLogo('banner')">Réinitialiser</button>
+        </div>
+      </div>
+
+      <div class="s-section">
+        <h4>🏷 Noms affichés</h4>
+        <div class="g2">
+          <div class="field"><label>Nom principal</label><input type="text" id="sNom" value="SODECI"/></div>
+          <div class="field"><label>Sous-titre</label><input type="text" id="sSub" value="Espace abonné"/></div>
+        </div>
+        <button class="btn btn-g btn-sm" onclick="applyNames()">Appliquer</button>
+      </div>
+
+      <div class="s-section">
+        <h4>🎨 Couleur principale de la plateforme</h4>
+        <div class="color-row">
+          <label>Couleur d'accentuation (boutons, bordures)</label>
+          <input type="color" id="colorMain" value="#0CB04A" onchange="applyColor(this.value)"/>
+          <button class="btn btn-o btn-xs" onclick="document.getElementById('colorMain').value='#0CB04A';applyColor('#0CB04A')">Reset</button>
+        </div>
+      </div>
+
+      <div class="s-section">
+        <h4>🔐 Changer mon mot de passe</h4>
+        <div style="max-width:360px">
+          <div class="field"><label>Mot de passe actuel</label><div class="pwd-wrap"><input type="password" id="pwdOld" placeholder="••••••••"/><button class="pwd-toggle" onclick="togglePwd('pwdOld',this)" tabindex="-1">👁</button></div></div>
+          <div class="field"><label>Nouveau mot de passe</label><div class="pwd-wrap"><input type="password" id="pwdNew1" placeholder="Min. 6 car." oninput="pwdStrength(this.value,'pwdBar2','')"/><button class="pwd-toggle" onclick="togglePwd('pwdNew1',this)" tabindex="-1">👁</button></div><div class="pwd-str"><div class="pwd-str-bar" id="pwdBar2" style="width:0;background:var(--red)"></div></div></div>
+          <div class="field"><label>Confirmer</label><div class="pwd-wrap"><input type="password" id="pwdNew2" placeholder="••••••••"/><button class="pwd-toggle" onclick="togglePwd('pwdNew2',this)" tabindex="-1">👁</button></div></div>
+          <button class="btn btn-g btn-sm" onclick="changeSelfPwd()">Modifier mon mot de passe</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════ JAVASCRIPT ════════════ -->
+<script>
+// ── STORAGE ──
+const KF='sodeci_forms',KU='sodeci_users',KL='sodeci_logos',KR='sodeci_resets';
+const getForms=()=>JSON.parse(localStorage.getItem(KF)||'[]');
+const getUsers=()=>JSON.parse(localStorage.getItem(KU)||'[]');
+const getLogos=()=>JSON.parse(localStorage.getItem(KL)||'{}');
+const getResets=()=>JSON.parse(localStorage.getItem(KR)||'[]');
+const setForms=a=>localStorage.setItem(KF,JSON.stringify(a));
+const setUsers=a=>localStorage.setItem(KU,JSON.stringify(a));
+const setLogos=o=>localStorage.setItem(KL,JSON.stringify(o));
+const setResets=a=>localStorage.setItem(KR,JSON.stringify(a));
+const getSess=()=>JSON.parse(localStorage.getItem('sess')||'null');
+const setSess=o=>localStorage.setItem('sess',JSON.stringify(o));
+const clrSess=()=>localStorage.removeItem('sess');
+
+// ════════════════════════════════════════════
+//  SUPABASE — BASE DE DONNÉES CENTRALISÉE
+// ════════════════════════════════════════════
+const SB_URL='https://shilsufcghopsdocfvdu.supabase.co';
+const SB_KEY='sb_publishable_IpQAa4GURe6HwGh8RIU97A_1rhf-G1g';
+
+const SB_HEADERS={
+  'apikey':SB_KEY,
+  'Authorization':'Bearer '+SB_KEY,
+  'Content-Type':'application/json',
+  'Prefer':'return=representation'
+};
+
+async function sbSelect(table,query=''){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}?${query}`,{headers:SB_HEADERS});
+  if(!r.ok)throw new Error(await r.text());
+  return r.json();
+}
+async function sbInsert(table,data){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}`,{method:'POST',headers:SB_HEADERS,body:JSON.stringify(data)});
+  if(!r.ok)throw new Error(await r.text());
+  return r.json();
+}
+async function sbUpdate(table,filter,data){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}?${filter}`,{method:'PATCH',headers:SB_HEADERS,body:JSON.stringify(data)});
+  if(!r.ok)throw new Error(await r.text());
+  return r.status===204?null:r.json();
+}
+async function sbDelete(table,filter){
+  const r=await fetch(`${SB_URL}/rest/v1/${table}?${filter}`,{method:'DELETE',headers:SB_HEADERS});
+  if(!r.ok)throw new Error(await r.text());
+  return true;
+}
+
+// ── Convertisseurs local ↔ Supabase ──
+function localToDb(r){
+  return{
+    nom:r.nom,prenom:r.prenom,type_abonne:r.type,contrat:r.contrat,
+    telephone:r.tel,email:r.email||null,date_saisie:r.date,
+    statut:r.statut||'Validé',
+    gps_lat:r.gps?.lat||null,gps_lng:r.gps?.lng||null,gps_precision:r.gps?.acc||null,
+    offline_mode:r._offlineMode||false,ref_sodeci:r._ref||null,
+    agent_nom:r.agent_nom||null,agent_id:r.agent_id||null,
+    agent_agence:r.agent_agence||null
+  };
+}
+function dbToLocal(r){
+  return{
+    id:r.id,nom:r.nom,prenom:r.prenom,type:r.type_abonne,contrat:r.contrat,
+    tel:r.telephone,email:r.email||'',date:r.date_saisie,statut:r.statut,
+    gps:(r.gps_lat&&r.gps_lng)?{lat:r.gps_lat,lng:r.gps_lng,acc:r.gps_precision}:null,
+    _offlineMode:r.offline_mode,_ref:r.ref_sodeci,
+    agent_nom:r.agent_nom||null,agent_id:r.agent_id||null,
+    agent_agence:r.agent_agence||null
+  };
+}
+
+// ════════════════════════════════════════════
+//  RESEND — EMAILS AUTOMATIQUES
+// ════════════════════════════════════════════
+const RESEND_KEY='re_HAk4qVi1_3ZP7NbfEEDFDAeCCtz4XGKkr';
+const PLATFORM_URL='https://miseajourdataclientsodeci.netlify.app';
+const ADMIN_EMAIL='karnabamba@gmail.com';
+const FROM_EMAIL='onboarding@resend.dev'; // Domaine partagé Resend — zéro DNS requis
+const FROM_NAME='SODECI CRC';
+
+// Envoi générique
+async function sendEmail(to,subject,html){
+  try{
+    const res=await fetch('https://api.resend.com/emails',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+RESEND_KEY},
+      body:JSON.stringify({from:`${FROM_NAME} <${FROM_EMAIL}>`,to:[to],subject,html})
+    });
+    const data=await res.json();
+    if(data.id){return true;}
+    console.warn('Resend error:',data);return false;
+  }catch(e){console.warn('Resend:',e.message);return false;}
+}
+
+// ── Templates HTML ──
+function tplBase(titre,corps){
+  return`<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #E5E7EB;border-radius:12px;overflow:hidden">
+    <div style="background:#0F1512;padding:22px 32px;text-align:center">
+      <h1 style="color:#0CB04A;margin:0;font-size:22px;letter-spacing:1px">SODECI</h1>
+      <p style="color:rgba(255,255,255,.6);margin:5px 0 0;font-size:12px">Plateforme de mise à jour des coordonnées abonnés</p>
+    </div>
+    <div style="padding:28px 32px">
+      <h2 style="color:#0F1512;font-size:17px;margin:0 0 16px">${titre}</h2>
+      ${corps}
+      <div style="text-align:center;margin:24px 0">
+        <a href="${PLATFORM_URL}" style="background:#0CB04A;color:#fff;padding:13px 28px;border-radius:8px;text-decoration:none;font-weight:700;font-size:13px">Accéder à la plateforme →</a>
+      </div>
+    </div>
+    <div style="background:#F4F6F5;padding:14px 32px;text-align:center;font-size:11px;color:#9CA3AF">
+      SODECI s.a. — Centre de Relation Client &nbsp;|&nbsp; Ne pas répondre à cet email.
+    </div>
+  </div>`;
+}
+
+function htmlNouveauCompte(prenom,nom,email,pwd,role){
+  const roleLabel=role==='admin'?'Administrateur':role==='agent'?'Agent saisie':'Collaborateur';
+  return tplBase(`Bienvenue ${prenom} ${nom} 👋`,`
+    <p style="color:#374151;font-size:14px;line-height:1.7">Votre compte a été créé sur la plateforme SODECI.</p>
+    <div style="background:#F4F6F5;border-radius:8px;padding:18px 20px;margin:16px 0">
+      <p style="margin:0 0 6px;font-size:12px;color:#6B7280">Identifiant</p>
+      <p style="margin:0 0 14px;font-size:15px;font-weight:700;color:#0F1512">${email}</p>
+      <p style="margin:0 0 6px;font-size:12px;color:#6B7280">Mot de passe provisoire</p>
+      <p style="margin:0 0 14px;font-size:22px;font-weight:800;color:#0CB04A;letter-spacing:3px">${pwd}</p>
+      <p style="margin:0 0 6px;font-size:12px;color:#6B7280">Rôle</p>
+      <p style="margin:0;font-size:14px;font-weight:700;color:#0F1512">${roleLabel}</p>
+    </div>
+    <p style="color:#DC2626;font-size:13px;font-weight:700">⚠️ Changez ce mot de passe lors de votre première connexion.</p>`);
+}
+
+function htmlResetMdp(prenom,nom,email,pwd){
+  return tplBase('Réinitialisation de votre mot de passe 🔑',`
+    <p style="color:#374151;font-size:14px;line-height:1.7">Bonjour <strong>${prenom} ${nom}</strong>, votre mot de passe a été réinitialisé.</p>
+    <div style="background:#F4F6F5;border-radius:8px;padding:18px 20px;margin:16px 0">
+      <p style="margin:0 0 6px;font-size:12px;color:#6B7280">Identifiant</p>
+      <p style="margin:0 0 14px;font-size:15px;font-weight:700;color:#0F1512">${email}</p>
+      <p style="margin:0 0 6px;font-size:12px;color:#6B7280">Nouveau mot de passe provisoire</p>
+      <p style="margin:0;font-size:22px;font-weight:800;color:#0CB04A;letter-spacing:3px">${pwd}</p>
+    </div>
+    <p style="color:#DC2626;font-size:13px;font-weight:700">⚠️ Changez ce mot de passe dès votre prochaine connexion.</p>`);
+}
+
+function htmlNotifAdmin(userName,userEmail){
+  return tplBase('🔔 Demande de réinitialisation de mot de passe',`
+    <p style="color:#374151;font-size:14px;line-height:1.7">Un utilisateur a demandé une réinitialisation de son mot de passe :</p>
+    <div style="background:#FFFBEB;border:1px solid #FCD34D;border-radius:8px;padding:16px 20px;margin:16px 0">
+      <p style="margin:0 0 4px;font-size:14px;font-weight:700;color:#0F1512">${userName}</p>
+      <p style="margin:0;font-size:13px;color:#6B7280">${userEmail}</p>
+    </div>
+    <p style="color:#374151;font-size:13px">Connectez-vous au backoffice → onglet <strong>Utilisateurs</strong> pour traiter cette demande.</p>`);
+}
+
+let _refreshing=false;
+async function refreshFromDB(silent=false){
+  if(!isOnline()||_refreshing)return false;
+  _refreshing=true;
+  try{
+    const data=await sbSelect('formulaires','order=created_at.asc&select=*');
+    const local=data.map(dbToLocal);
+    setForms(local);
+    syncDuplicateStatuses();
+    _refreshing=false;
+    return true;
+  }catch(e){
+    if(!silent)console.warn('Supabase refresh:',e.message);
+    _refreshing=false;
+    return false;
+  }
+}
+
+// Indicateur de chargement dans le tableau
+function showTableLoading(){
+  const el=document.getElementById('boTbody');
+  if(el)el.innerHTML=`<tr><td colspan="10" style="text-align:center;padding:2rem;color:var(--grl);font-weight:700">⏳ Chargement des données…</td></tr>`;
+}
+
+// Rafraîchissement automatique toutes les 30s quand le backoffice est ouvert
+let _autoRefreshTimer=null;
+function startAutoRefresh(){
+  if(_autoRefreshTimer)clearInterval(_autoRefreshTimer);
+  _autoRefreshTimer=setInterval(async()=>{
+    if(isOnline()&&document.getElementById('viewBO')?.classList.contains('on')){
+      const ok=await refreshFromDB(true);
+      if(ok){
+        const t=document.getElementById('boTab1');
+        if(t&&t.classList.contains('on'))renderTable();
+        if(document.getElementById('boTab2')?.style.display!=='none')renderStats();
+      }
+    }
+  },30000);
+}
+
+let nextFId=1,nextUId=1;
+
+// ── SEED ──
+function seed(){
+  if(!localStorage.getItem(KU)){
+    setUsers([
+      {id:1,prenom:'Admin',nom:'SODECI',email:'admin@sodeci.ci',role:'admin',pwd:'Admin2025',doit_changer:false,actif:true,cree_le:'2026-01-01'},
+    ]);
+  }
+  nextUId=Math.max(0,...getUsers().map(u=>u.id))+1;
+}
+
+// ── SYNC DUPLICATE STATUSES ──
+// Règle : enregistrements uniques → Validé / doublons de référence contrat → À vérifier (surbrillance)
+function syncDuplicateStatuses(){
+  const forms=getForms();
+  const dupMap={};
+  forms.forEach(r=>{dupMap[r.contrat]=(dupMap[r.contrat]||0)+1;});
+  let changed=false;
+  forms.forEach(r=>{
+    const shouldBeDup=dupMap[r.contrat]>1;
+    const target=shouldBeDup?'À vérifier':'Validé';
+    if(r.statut!==target){r.statut=target;changed=true;}
+  });
+  if(changed)setForms(forms);
+}
+seed();
+
+// ── TOAST ──
+function toast(msg,type=''){
+  const el=document.createElement('div');
+  el.className='toast-item'+(type?' '+type:'');
+  el.textContent=msg;
+  document.getElementById('toast').appendChild(el);
+  setTimeout(()=>el.remove(),3800);
+}
+
+// ── VIEWS ──
+function showView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+  const inBO=(id==='viewBO'||id==='viewLogin'||id==='viewChangePwd');
+  document.getElementById('hdrSub').textContent=inBO?'Backoffice CRC':'Espace abonné';
+  document.getElementById('btnCRC').style.display=inBO?'none':'';
+}
+function goHome(){showView('viewForm');}
+function openModal(id){document.getElementById(id).classList.add('on');}
+function closeModal(id){document.getElementById(id).classList.remove('on');}
+
+// ── FORM VALIDATION ──
+function val(id,ok,eid){
+  const el=document.getElementById(id);
+  const er=document.getElementById(eid);
+  el.classList.toggle('err',!ok);
+  el.classList.toggle('ok',ok);
+  er.classList.toggle('on',!ok);
+  return ok;
+}
+function goRecap(){
+  const nom=document.getElementById('f_nom').value.trim();
+  const prenom=document.getElementById('f_prenom').value.trim();
+  const type=document.getElementById('f_type').value;
+  const contrat=document.getElementById('f_contrat').value.trim();
+  const tel=document.getElementById('f_tel').value.trim();
+  const email=document.getElementById('f_email').value.trim();
+  let ok=true;
+  ok=val('f_nom',nom.length>=2,'e_nom')&&ok;
+  ok=val('f_prenom',prenom.length>=2,'e_prenom')&&ok;
+  ok=val('f_type',type!=='','e_type')&&ok;
+  ok=val('f_contrat',/^\d{9}$/.test(contrat),'e_contrat')&&ok;
+  ok=val('f_tel',/^\d{10}$/.test(tel),'e_tel')&&ok;
+  if(email)ok=val('f_email',/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email),'e_email')&&ok;
+  else{['f_email','e_email'].forEach(i=>document.getElementById(i).classList.remove('err','ok','on'));}
+  if(!ok){document.querySelector('.err,select.err')?.scrollIntoView({behavior:'smooth',block:'center'});return;}
+  const rows=[['Nom',nom],['Prénom',prenom],["Type d'abonné",type],['Référence contrat',contrat],['Téléphone',tel],['E-mail',email||'<em style="color:var(--grl)">Non renseignée</em>']];
+  document.getElementById('recapTable').innerHTML=rows.map(([k,v])=>`<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+  showView('viewRecap');
+}
+
+
+// Mode agent : réinitialise le formulaire pour un nouvel abonné
+function resetFormAgent(){
+  ['f_nom','f_prenom','f_contrat','f_tel','f_email'].forEach(id=>{const el=document.getElementById(id);if(el){el.value='';el.classList.remove('err','ok');}});
+  document.getElementById('f_type').value='';
+  document.querySelectorAll('.ferr').forEach(e=>e.classList.remove('on'));
+  showView('viewForm');
+  window.scrollTo({top:0});
+}
+
+// ── AUTH ──
+function doLogin(){
+  const email=document.getElementById('loginEmail').value.trim().toLowerCase();
+  const pwd=document.getElementById('loginPass').value;
+  const err=document.getElementById('loginErr');
+  const u=getUsers().find(x=>x.email.toLowerCase()===email&&x.pwd===pwd&&x.actif);
+  if(!u){err.style.display='block';return;}
+  err.style.display='none';
+  setSess(u);
+  if(u.doit_changer){showView('viewChangePwd');return;}
+  enterBO(u);
+}
+function enterBO(u){
+  // Rôle agent saisie → accès formulaire uniquement (saisies illimitées)
+  if(u.role==='agent'){
+    window._agentSession=u;
+    document.getElementById('hdrSub').textContent='Agent saisie';
+    document.getElementById('btnCRC').style.display='none';
+    // Afficher le badge avec nom + prénom de l'agent
+    const badge=document.getElementById('hdrAgentBadge');
+    const name=document.getElementById('hdrAgentName');
+    if(badge&&name){name.textContent=u.prenom+' '+u.nom;badge.style.display='';}
+    showView('viewForm');
+    updateOfflineUI();
+    return;
+  }
+  document.getElementById('boUserName').textContent=u.prenom+' '+u.nom;
+  const rp=document.getElementById('boRolePill');
+  rp.textContent=u.role==='admin'?'Administrateur':'Collaborateur';
+  rp.className='role-pill '+(u.role==='admin'?'role-admin':'role-collab');
+  ['tab3','tab4'].forEach(id=>{document.getElementById(id).style.display=u.role==='admin'?'':'none';});
+  window._role=u.role;
+  window._agentSession=null;
+  showView('viewBO');
+  switchTab(1);
+  startAutoRefresh();
+}
+function doLogout(){clrSess();document.getElementById('loginPass').value='';showView('viewLogin');}
+
+// ── CHANGE PASSWORD ──
+function pwdStrength(v,barId,lblId){
+  const s=v.length===0?0:v.length<6?20:v.length<8?45:v.length<10?70:100;
+  const c=s<30?'#DC2626':s<55?'#D97706':s<80?'#2563EB':'#0CB04A';
+  const ls=['','Trop court','Faible','Moyen','Fort'];
+  const b=document.getElementById(barId);if(b){b.style.width=s+'%';b.style.background=c;}
+  if(lblId){const l=document.getElementById(lblId);if(l)l.textContent=ls[Math.floor(s/25)]||'';}
+}
+function saveNewPwd(){
+  const p1=document.getElementById('newPwd1').value,p2=document.getElementById('newPwd2').value;
+  let ok=true;
+  if(p1.length<6){document.getElementById('e_newPwd1').classList.add('on');ok=false;}else document.getElementById('e_newPwd1').classList.remove('on');
+  if(p1!==p2){document.getElementById('e_newPwd2').classList.add('on');ok=false;}else document.getElementById('e_newPwd2').classList.remove('on');
+  if(!ok)return;
+  const sess=getSess();
+  const users=getUsers();
+  const u=users.find(x=>x.id===sess.id);
+  if(u){u.pwd=p1;u.doit_changer=false;setUsers(users);}
+  sess.pwd=p1;sess.doit_changer=false;setSess(sess);
+  toast('✅ Mot de passe mis à jour !');
+  enterBO(sess);
+}
+function togglePwd(id,btn){const el=document.getElementById(id);if(el.type==='password'){el.type='text';btn.textContent='🙈';}else{el.type='password';btn.textContent='👁';}}
+function changeSelfPwd(){
+  const old=document.getElementById('pwdOld').value,p1=document.getElementById('pwdNew1').value,p2=document.getElementById('pwdNew2').value;
+  const sess=getSess();const users=getUsers();const u=users.find(x=>x.id===sess.id);
+  if(!u||u.pwd!==old){toast('❌ Mot de passe actuel incorrect.','err');return;}
+  if(p1.length<6){toast('❌ Minimum 6 caractères.','err');return;}
+  if(p1!==p2){toast('❌ Les mots de passe ne correspondent pas.','err');return;}
+  u.pwd=p1;setUsers(users);sess.pwd=p1;setSess(sess);
+  ['pwdOld','pwdNew1','pwdNew2'].forEach(id=>{document.getElementById(id).value='';});
+  toast('✅ Mot de passe modifié !');
+}
+
+// ── FORGOT PASSWORD ──
+async function sendForgot(){
+  const email=document.getElementById('forgot_email').value.trim().toLowerCase();
+  const err=document.getElementById('e_forgot');
+  const u=getUsers().find(x=>x.email.toLowerCase()===email);
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!u){err.classList.add('on');return;}
+  err.classList.remove('on');
+  const entry={id:Date.now(),email,nom:u.prenom+' '+u.nom,date:new Date().toISOString().slice(0,10),traite:false};
+  // Sauvegarder localement
+  const resets=getResets();resets.push(entry);setResets(resets);
+  // Envoyer à Supabase si en ligne
+  if(isOnline()){
+    try{
+      await sbInsert('reinitialisations',{email,nom:entry.nom,date_demande:entry.date,traite:false});
+    }catch(e){console.warn('sendForgot:',e.message);}
+  }
+  closeModal('modalForgot');
+  document.getElementById('forgot_email').value='';
+  sendEmail(ADMIN_EMAIL,'[SODECI] Demande de réinitialisation de mot de passe',htmlNotifAdmin(u.prenom+' '+u.nom,email))
+    .then(ok=>toast(ok?'📧 Demande envoyée. Vous avez reçu une notification.':'📧 Demande enregistrée. L\'administrateur sera notifié.','info'));
+}
+
+// ── TABLE ──
+function fmtDate(iso){if(!iso)return'—';const[y,m,d]=iso.split('-');return`${d}/${m}/${y}`;}
+function inRange(iso,from,to){if(!from&&!to)return true;if(from&&iso<from)return false;if(to&&iso>to)return false;return true;}
+
+let _filteredIds=[];
+
+async function renderTable(){
+  showTableLoading();
+  await refreshFromDB(true);
+  _renderTableNow();
+}
+function _renderTableNow(){
+  const q=(document.getElementById('searchQ').value||'').toLowerCase();
+  const from=document.getElementById('dateFrom').value;
+  const to=document.getElementById('dateTo').value;
+  const all=getForms();
+  const dupMap={};all.forEach(r=>{dupMap[r.contrat]=(dupMap[r.contrat]||0)+1;});
+  const rows=all.filter(r=>inRange(r.date,from,to)&&(!q||[r.nom,r.prenom,r.contrat,r.tel,r.email].join(' ').toLowerCase().includes(q)));
+  _filteredIds=rows.map(r=>r.id);
+  const tbody=document.getElementById('boTbody');
+  const empty=document.getElementById('boEmpty');
+  const count=document.getElementById('boCount');
+  const chkAll=document.getElementById('chkAll');
+  chkAll.checked=false;
+  updateBulkBar();
+  if(!rows.length){tbody.innerHTML='';empty.style.display='';count.textContent='';return;}
+  empty.style.display='none';
+  count.textContent=`${rows.length} enregistrement${rows.length>1?'s':''} affiché${rows.length>1?'s':''}`;
+  const isAdmin=window._role==='admin';
+  tbody.innerHTML=rows.map((r,i)=>{
+    const isDup=dupMap[r.contrat]>1;
+    const st=r.statut==='Validé'?'b-ok':r.statut==='SYNC'?'b-sync':r.statut==='À vérifier'?'b-chk':'b-wait';
+    const statutLabel=r.statut==='SYNC'?'📶 SYNC':r.statut;
+    const rowClass=isDup?'dup-row':'';
+    const statutCell=isAdmin
+      ?`<select class="sel-st" onclick="event.stopPropagation()" onchange="updateStatut(${r.id},this.value)"><option${r.statut==='En attente'?' selected':''}>En attente</option><option${r.statut==='Validé'?' selected':''}>Validé</option><option${r.statut==='À vérifier'?' selected':''}>À vérifier</option><option${r.statut==='SYNC'?' selected':''}>SYNC</option></select>`
+      :`<span class="badge ${st}">${statutLabel}</span>`;
+    return`<tr ondblclick="openFiche(${r.id})" id="row_${r.id}" class="${rowClass}">
+      <td class="td-chk"><input type="checkbox" class="row-chk" data-id="${r.id}" onchange="rowCheck(this)" onclick="event.stopPropagation()"/></td>
+      <td data-label="N°">${i+1}</td>
+      <td data-label="Nom">${r.nom}</td>
+      <td data-label="Prénom">${r.prenom}</td>
+      <td data-label="Type">${r.type}</td>
+      <td data-label="Contrat" style="${isDup?'color:var(--amb);font-weight:800':''}">${r.contrat}${isDup?' ⚠':''}</td>
+      <td data-label="Téléphone">${r.tel}</td>
+      <td data-label="E-mail" style="${!r.email?'color:var(--grl);font-style:italic':''}">${r.email||'—'}</td>
+      <td data-label="Agent"><span style="color:var(--blu);font-size:12px;font-weight:700">${r.agent_nom||'—'}</span></td>
+      <td data-label="Agence"><span style="background:#EFF6FF;color:#1558A0;padding:2px 7px;border-radius:4px;font-size:11.5px;font-weight:700">${r.agent_agence||'—'}</span></td>
+      <td data-label="Date">${fmtDate(r.date)}</td>
+      <td data-label="Statut">${statutCell}</td>
+    </tr>`;
+  }).join('');
+}
+
+async function updateStatut(id,st){
+  const forms=getForms();const f=forms.find(x=>x.id===id);
+  if(f){f.statut=st;setForms(forms);}
+  if(isOnline()){
+    try{await sbUpdate('formulaires',`id=eq.${id}`,{statut:st});}
+    catch(e){console.warn('updateStatut:',e.message);}
+  }
+}
+
+function clearFilters(){
+  document.getElementById('searchQ').value='';
+  document.getElementById('dateFrom').value='';
+  document.getElementById('dateTo').value='';
+  renderTable();
+}
+
+// ── CHECKBOXES ──
+function toggleAll(checked){
+  document.querySelectorAll('.row-chk').forEach(cb=>{
+    cb.checked=checked;
+    document.getElementById('row_'+cb.dataset.id)?.classList.toggle('selected',checked);
+  });
+  updateBulkBar();
+}
+function rowCheck(cb){
+  document.getElementById('row_'+cb.dataset.id)?.classList.toggle('selected',cb.checked);
+  const all=document.querySelectorAll('.row-chk');
+  const chkAll=document.getElementById('chkAll');
+  chkAll.indeterminate=[...all].some(c=>c.checked)&&![...all].every(c=>c.checked);
+  chkAll.checked=[...all].every(c=>c.checked);
+  updateBulkBar();
+}
+function getSelected(){return[...document.querySelectorAll('.row-chk:checked')].map(cb=>parseInt(cb.dataset.id));}
+function updateBulkBar(){
+  const sel=getSelected();
+  const bar=document.getElementById('bulkBar');
+  bar.classList.toggle('on',sel.length>0);
+  document.getElementById('selCount').textContent=sel.length;
+  document.getElementById('btnDelSel').style.display=(sel.length>0&&window._role==='admin')?'':'none';
+}
+
+// ── DELETE SELECTED ──
+let _toDelete=[];
+function openDelSel(){
+  _toDelete=getSelected();
+  if(!_toDelete.length)return;
+  document.getElementById('delSelMsg').textContent=`Vous êtes sur le point de supprimer ${_toDelete.length} enregistrement${_toDelete.length>1?'s':''} de façon définitive.`;
+  openModal('modalDelSel');
+}
+async function confirmDelSel(){
+  closeModal('modalDelSel');
+  const cnt=_toDelete.length;
+  let forms=getForms().filter(f=>!_toDelete.includes(f.id));
+  setForms(forms);
+  syncDuplicateStatuses();
+  if(isOnline()&&cnt){
+    try{
+      const ids=_toDelete.join(',');
+      await sbDelete('formulaires',`id=in.(${ids})`);
+    }catch(e){console.warn('delete:',e.message);}
+  }
+  toast(`✅ ${cnt} enregistrement${cnt>1?'s':''} supprimé${cnt>1?'s':''}.`);
+  _toDelete=[];
+  renderTable();
+}
+
+// ── FICHE CLIENT ──
+let _ficheId=null;
+let _ficheEditMode=false;
+
+function openFiche(id){
+  const forms=getForms();
+  const r=forms.find(x=>x.id===id);
+  if(!r)return;
+  _ficheId=id;
+  _ficheEditMode=false;
+  document.getElementById('ficheTitle').textContent='Fiche abonné';
+  document.getElementById('ficheId').textContent='ID #'+r.id+' — '+fmtDate(r.date);
+  const st=r.statut==='Validé'?'b-ok':r.statut==='À vérifier'?'b-chk':'b-wait';
+  document.getElementById('ficheContent').innerHTML=`
+    <div class="fiche-row"><div class="fiche-lbl">Nom</div><div class="fiche-val">${r.nom}</div></div>
+    <div class="fiche-row"><div class="fiche-lbl">Prénom</div><div class="fiche-val">${r.prenom}</div></div>
+    <div class="fiche-row"><div class="fiche-lbl">Type d'abonné</div><div class="fiche-val">${r.type}</div></div>
+    <div class="fiche-row"><div class="fiche-lbl">Référence contrat</div><div class="fiche-val" style="font-size:16px;color:var(--g)">${r.contrat}</div></div>
+    <div class="fiche-row"><div class="fiche-lbl">Téléphone</div><div class="fiche-val">${r.tel}</div></div>
+    <div class="fiche-row"><div class="fiche-lbl">E-mail</div><div class="fiche-val" style="${!r.email?'color:var(--grl);font-style:italic':'color:var(--blu)'}">${r.email||'Non renseigné'}</div></div>
+    <div class="fiche-row full"><div class="fiche-lbl">Statut</div><div class="fiche-status"><span class="badge ${st}">${r.statut}</span></div></div>`;
+  const editZone=document.getElementById('ficheEditZone');
+  editZone.style.display='none';
+  const btnEdit=document.getElementById('ficheBtnEdit');
+  const btnSave=document.getElementById('ficheBtnSave');
+  if(window._role==='admin'){btnEdit.style.display='';btnSave.style.display='none';}
+  else{btnEdit.style.display='none';btnSave.style.display='none';}
+  openModal('modalFiche');
+}
+
+function toggleFicheEdit(){
+  _ficheEditMode=!_ficheEditMode;
+  const r=getForms().find(x=>x.id===_ficheId);
+  if(!r)return;
+  const editZone=document.getElementById('ficheEditZone');
+  const btnEdit=document.getElementById('ficheBtnEdit');
+  const btnSave=document.getElementById('ficheBtnSave');
+  if(_ficheEditMode){
+    document.getElementById('fe_nom').value=r.nom;
+    document.getElementById('fe_prenom').value=r.prenom;
+    document.getElementById('fe_type').value=r.type;
+    document.getElementById('fe_contrat').value=r.contrat;
+    document.getElementById('fe_tel').value=r.tel;
+    document.getElementById('fe_email').value=r.email||'';
+    document.getElementById('fe_statut').value=r.statut;
+    editZone.style.display='';
+    btnEdit.textContent='✕ Annuler';
+    btnSave.style.display='';
+  } else {
+    editZone.style.display='none';
+    btnEdit.textContent='✏ Modifier';
+    btnSave.style.display='none';
+  }
+}
+
+async function saveFiche(){
+  const contrat=document.getElementById('fe_contrat').value.trim();
+  const tel=document.getElementById('fe_tel').value.trim();
+  const email=document.getElementById('fe_email').value.trim();
+  let ok=true;
+  if(!/^\d{9}$/.test(contrat)){document.getElementById('efe_contrat').classList.add('on');ok=false;}else document.getElementById('efe_contrat').classList.remove('on');
+  if(!/^\d{10}$/.test(tel)){document.getElementById('efe_tel').classList.add('on');ok=false;}else document.getElementById('efe_tel').classList.remove('on');
+  if(email&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){document.getElementById('efe_email').classList.add('on');ok=false;}else document.getElementById('efe_email').classList.remove('on');
+  if(!ok)return;
+  const forms=getForms();
+  const r=forms.find(x=>x.id===_ficheId);
+  if(r){
+    r.nom=document.getElementById('fe_nom').value.trim();
+    r.prenom=document.getElementById('fe_prenom').value.trim();
+    r.type=document.getElementById('fe_type').value;
+    r.contrat=contrat;r.tel=tel;r.email=email;
+    r.statut=document.getElementById('fe_statut').value;
+    setForms(forms);
+    if(isOnline()){
+      try{
+        await sbUpdate('formulaires',`id=eq.${_ficheId}`,localToDb(r));
+      }catch(e){console.warn('saveFiche:',e.message);}
+    }
+  }
+  closeModal('modalFiche');
+  syncDuplicateStatuses();
+  toast('✅ Fiche mise à jour.');
+  renderTable();
+}
+
+async function renderStats(){
+  await refreshFromDB(true);
+  _renderStatsNow();
+}
+function _renderStatsNow(){
+  const all=getForms();const total=all.length;
+  const dupMap={};all.forEach(r=>{dupMap[r.contrat]=(dupMap[r.contrat]||0)+1;});
+  const dups=Object.values(dupMap).filter(c=>c>1).length;
+  const pct=total?Math.round(all.filter(r=>r.email).length/total*100):0;
+  const uniq=Object.keys(dupMap).length;
+  document.getElementById('statsGrid').innerHTML=`
+    <div class="sc g"><div class="sc-num">${total.toLocaleString('fr-FR')}</div><div class="sc-lbl">Formulaires reçus</div></div>
+    <div class="sc dk"><div class="sc-num">${uniq}</div><div class="sc-lbl">Contrats uniques</div></div>
+    <div class="sc b"><div class="sc-num">${pct}%</div><div class="sc-lbl">Emails collectés</div></div>
+    <div class="sc a"><div class="sc-num">${dups}</div><div class="sc-lbl">Doublons contrat</div></div>`;
+  const dupRows=Object.entries(dupMap).filter(([,c])=>c>1);
+  const db=document.getElementById('dupTbody'),de=document.getElementById('dupEmpty');
+  if(!dupRows.length){db.innerHTML='';de.style.display='';return;}
+  de.style.display='none';
+  db.innerHTML=dupRows.map(([c,n])=>{
+    const names=all.filter(r=>r.contrat===c).map(r=>`${r.nom} ${r.prenom}`).join(', ');
+    return`<tr><td style="color:var(--amb);font-weight:800">${c}</td><td>${n}</td><td>${names}</td><td><span class="badge b-chk">Vérif. CRC</span></td></tr>`;
+  }).join('');
+}
+
+// ── TABS ──
+function switchTab(n){
+  const sess=getSess();
+  if((n===3||n===4)&&sess?.role!=='admin'){toast('⛔ Accès réservé aux administrateurs.','err');return;}
+  [1,2,3,4,5,6,7].forEach(i=>{
+    const t=document.getElementById('tab'+i);
+    if(t)t.classList.toggle('on',i===n);
+    const b=document.getElementById('boTab'+i);
+    if(b)b.style.display=i===n?'block':'none';
+  });
+  if(n===1)renderTable();
+  if(n===2)renderStats();
+  if(n===3)renderUserList();
+  if(n===5){_syncFilter='all';renderSyncTab();}
+  if(n===6)loadLeafletThen(()=>{renderMap();renderMapTable();});
+  if(n===7)renderCadence();
+}
+
+// ── EXPORT ──
+function buildData(from,to){
+  return getForms().filter(r=>inRange(r.date,from,to)).map(r=>({
+    'Nom':r.nom,'Prénom':r.prenom,"Type d'abonné":r.type,
+    'Référence contrat':r.contrat,'Téléphone':r.tel,'Adresse email':r.email||'',
+    'Agent':r.agent_nom||'','Agence':r.agent_agence||'',
+    'Date de réception':fmtDate(r.date),'Statut':r.statut
+  }));
+}
+function doExport(rows,name){
+  if(!rows.length){toast('Aucune donnée.','warn');return;}
+  const ws=XLSX.utils.json_to_sheet(rows);
+  ws['!cols']=[{wch:16},{wch:16},{wch:18},{wch:18},{wch:14},{wch:28},{wch:20},{wch:20},{wch:18},{wch:12}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Abonnés');
+  XLSX.writeFile(wb,name);toast('✅ Export généré.');
+}
+function exportXLS(){doExport(buildData(document.getElementById('dateFrom').value,document.getElementById('dateTo').value),`SODECI_${new Date().toISOString().slice(0,10)}.xlsx`);}
+function exportRange(){doExport(buildData(document.getElementById('expFrom').value,document.getElementById('expTo').value),`SODECI_export_${new Date().toISOString().slice(0,10)}.xlsx`);}
+function exportSelected(){
+  const ids=getSelected();
+  const rows=getForms().filter(f=>ids.includes(f.id)).map(r=>({'Nom':r.nom,'Prénom':r.prenom,"Type d'abonné":r.type,'Référence contrat':r.contrat,'Téléphone':r.tel,'Adresse email':r.email||'','Date de réception':fmtDate(r.date),'Statut':r.statut}));
+  doExport(rows,`SODECI_selection_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+// ── USER MANAGEMENT ──
+function genPwd(){const c='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789@#!';return Array.from({length:8},()=>c[Math.floor(Math.random()*c.length)]).join('');}
+let _editUserId=null;
+
+function toggleAgenceField(){
+  const role=document.getElementById('u_role').value;
+  const field=document.getElementById('agenceField');
+  if(field)field.style.display=role==='agent'?'':'none';
+}
+function openCreateUser(){
+  _editUserId=null;
+  ['u_prenom','u_nom','u_email','u_agence'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  document.getElementById('u_role').value='';
+  ['eu_email','eu_role','eu_agence'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('on');});
+  const af=document.getElementById('agenceField');if(af)af.style.display='none';
+  document.getElementById('modalUserTitle').textContent='Créer un compte';
+  document.getElementById('btnSaveUser').textContent='Créer →';
+  const notice=document.getElementById('userModalNotice');
+  if(notice)notice.innerHTML='📧 Un mot de passe provisoire sera généré et envoyé. L\'utilisateur devra le modifier à sa première connexion.';
+  openModal('modalUser');
+}
+function openEditUser(id){
+  const u=getUsers().find(x=>x.id===id);if(!u)return;
+  _editUserId=id;
+  document.getElementById('u_prenom').value=u.prenom;
+  document.getElementById('u_nom').value=u.nom;
+  document.getElementById('u_email').value=u.email;
+  document.getElementById('u_role').value=u.role;
+  document.getElementById('u_agence').value=u.agence||'';
+  ['eu_email','eu_role','eu_agence'].forEach(id=>{const el=document.getElementById(id);if(el)el.classList.remove('on');});
+  const af=document.getElementById('agenceField');if(af)af.style.display=u.role==='agent'?'':'none';
+  document.getElementById('modalUserTitle').textContent='Modifier le compte';
+  document.getElementById('btnSaveUser').textContent='Enregistrer ✓';
+  const notice=document.getElementById('userModalNotice');
+  if(notice)notice.innerHTML='ℹ️ Modifiez les champs souhaités. Le mot de passe est géré séparément via le bouton 🔑.';
+  openModal('modalUser');
+}
+function saveUser(){
+  const prenom=document.getElementById('u_prenom').value.trim();
+  const nom=document.getElementById('u_nom').value.trim();
+  const email=document.getElementById('u_email').value.trim().toLowerCase();
+  const role=document.getElementById('u_role').value;
+  const agence=(document.getElementById('u_agence')?.value||'').trim();
+  let ok=true;
+  if(!prenom||!nom){toast('Prénom et nom requis.','err');return;}
+  const eOk=/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)&&!getUsers().find(u=>u.email.toLowerCase()===email&&u.id!==_editUserId);
+  document.getElementById('eu_email').classList.toggle('on',!eOk);if(!eOk)ok=false;
+  document.getElementById('eu_role').classList.toggle('on',!role);if(!role)ok=false;
+  if(role==='agent'&&!agence){document.getElementById('eu_agence')?.classList.add('on');ok=false;}
+  else document.getElementById('eu_agence')?.classList.remove('on');
+  if(!ok)return;
+  const users=getUsers();
+  if(_editUserId){
+    const u=users.find(x=>x.id===_editUserId);
+    if(u){u.prenom=prenom;u.nom=nom;u.email=email;u.role=role;u.agence=agence||null;setUsers(users);}
+    const sess=getSess();
+    if(sess&&sess.id===_editUserId){
+      setSess({...sess,prenom,nom,email,role,agence:agence||null});
+      document.getElementById('boUserName').textContent=prenom+' '+nom;
+    }
+    closeModal('modalUser');
+    toast('✅ Compte mis à jour.');
+  } else {
+    const pwd=genPwd();
+    users.push({id:nextUId++,prenom,nom,email,role,pwd,agence:agence||null,doit_changer:true,actif:true,cree_le:new Date().toISOString().slice(0,10)});
+    setUsers(users);
+    closeModal('modalUser');
+    sendEmail(email,'Votre accès à la plateforme SODECI',htmlNouveauCompte(prenom,nom,email,pwd,role))
+      .then(ok=>toast(ok?`📧 Email envoyé à ${email}`:`✅ Compte créé — MDP : ${pwd} (transmettez-le manuellement)`,'info'));
+  }
+  renderUserList();
+}
+let _delUserId=null,_resetPwdId=null;
+function openDelUser(id){
+  const u=getUsers().find(x=>x.id===id);if(!u)return;
+  _delUserId=id;
+  document.getElementById('delUserMsg').textContent=`Supprimer le compte de ${u.prenom} ${u.nom} (${u.email}) ?`;
+  openModal('modalDelUser');
+}
+function confirmDeleteUser(){
+  const sess=getSess();
+  if(_delUserId===sess?.id){toast('❌ Impossible de supprimer votre propre compte.','err');closeModal('modalDelUser');return;}
+  setUsers(getUsers().filter(u=>u.id!==_delUserId));
+  closeModal('modalDelUser');toast('✅ Compte supprimé.');renderUserList();
+}
+function openResetPwd(id){
+  const u=getUsers().find(x=>x.id===id);if(!u)return;
+  _resetPwdId=id;
+  document.getElementById('resetPwdMsg').textContent=`Réinitialiser le MDP de ${u.prenom} ${u.nom} (${u.email}) ?`;
+  openModal('modalResetPwd');
+}
+async function confirmResetPwd(){
+  const users=getUsers();const u=users.find(x=>x.id===_resetPwdId);if(!u)return;
+  const pwd=genPwd();u.pwd=pwd;u.doit_changer=true;setUsers(users);
+  closeModal('modalResetPwd');
+  const ok=await sendEmail(u.email,'Réinitialisation de votre mot de passe SODECI',htmlResetMdp(u.prenom,u.nom,u.email,pwd));
+  toast(ok?`📧 Email envoyé à ${u.email}`:`✅ MDP réinitialisé : ${pwd} (transmettez-le manuellement)`,'info');
+  renderUserList();
+}
+function toggleActif(id){
+  const sess=getSess();const users=getUsers();const u=users.find(x=>x.id===id);
+  if(id===sess?.id){toast('❌ Impossible de désactiver votre propre compte.','err');return;}
+  if(u){u.actif=!u.actif;setUsers(users);renderUserList();toast(u.actif?'✅ Compte activé.':'⚠️ Compte désactivé.','warn');}
+}
+async function renderUserList(){
+  const users=getUsers();const sess=getSess();
+  const container=document.getElementById('userList');const empty=document.getElementById('userEmpty');
+  if(!users.length){container.innerHTML='';empty.style.display='';return;}
+  empty.style.display='none';
+  container.innerHTML=users.map(u=>{
+    const initials=(u.prenom[0]+u.nom[0]).toUpperCase();
+    const isSelf=u.id===sess?.id;
+    return`<div class="user-card" style="${!u.actif?'opacity:.5':''}">
+      <div class="user-av" style="background:${u.role==='admin'?'#F5F3FF':'#E6F7EE'};color:${u.role==='admin'?'#7C3AED':'#0CB04A'}">${initials}</div>
+      <div class="user-info">
+        <div class="user-name">${u.prenom} ${u.nom}${isSelf?' <span style="font-size:10px;color:var(--grl)">(vous)</span>':''}</div>
+        <div class="user-email">${u.email}</div>
+        <div class="user-meta">
+          <span class="badge ${u.role==='admin'?'b-admin':u.role==='agent'?'b-collab':'b-collab'}">${u.role==='admin'?'Administrateur':u.role==='agent'?'Agent saisie':'Collaborateur'}</span>
+          ${u.agence?`&nbsp;<span style="background:#EFF6FF;color:#1558A0;padding:1px 7px;border-radius:4px;font-size:11px;font-weight:700">🏢 ${u.agence}</span>`:''}
+          &nbsp;Créé le ${fmtDate(u.cree_le)}
+          ${u.doit_changer?'&nbsp;<span style="font-size:10px;color:var(--amb);font-weight:700">⚠ MDP à changer</span>':''}
+          ${!u.actif?'&nbsp;<span style="font-size:10px;color:var(--red);font-weight:700">Désactivé</span>':''}
+        </div>
+      </div>
+      <div class="user-actions">
+        <button class="btn btn-o btn-xs" onclick="openEditUser(${u.id})" title="Modifier le compte">✏️</button>
+        <button class="btn btn-o btn-xs" onclick="openResetPwd(${u.id})" title="Réinitialiser MDP">🔑</button>
+        <button class="btn btn-o btn-xs" onclick="toggleActif(${u.id})" title="${u.actif?'Désactiver':'Activer'}">${u.actif?'🚫':'✅'}</button>
+        ${!isSelf?`<button class="btn btn-xs" style="background:var(--redl);color:var(--red);border:1px solid #FCA5A5" onclick="openDelUser(${u.id})" title="Supprimer">🗑</button>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  // Demandes depuis Supabase si en ligne, sinon localStorage
+  let pending=[];
+  if(isOnline()){
+    try{
+      const data=await sbSelect('reinitialisations','traite=eq.false&order=created_at.desc');
+      pending=data.map(r=>({id:r.id,email:r.email,nom:r.nom,date:r.date_demande,traite:r.traite,_sbId:r.id}));
+      // Mettre à jour le cache local
+      const existing=getResets().filter(x=>x.traite);
+      setResets([...existing,...pending]);
+    }catch(e){pending=getResets().filter(r=>!r.traite);}
+  } else {
+    pending=getResets().filter(r=>!r.traite);
+  }
+  const section=document.getElementById('resetSection');
+  section.style.display=pending.length?'':'none';
+  if(pending.length){
+    document.getElementById('resetList').innerHTML=pending.map(r=>`
+      <div style="background:var(--ambl);border:1px solid #FCD34D;border-radius:var(--r);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px;font-size:13px;flex-wrap:wrap">
+        <div>🔔 <strong>${r.nom}</strong> (${r.email}) — demande du <strong>${fmtDate(r.date)}</strong></div>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-g btn-xs" onclick="handleReset(${JSON.stringify(r.id)})">Réinitialiser →</button>
+          <button class="btn btn-o btn-xs" onclick="dismissReset(${JSON.stringify(r.id)})">Ignorer</button>
+        </div>
+      </div>`).join('');
+  }
+}
+async function handleReset(rid){
+  const resets=getResets();const r=resets.find(x=>x.id==rid);if(!r)return;
+  const users=getUsers();const u=users.find(x=>x.email.toLowerCase()===r.email.toLowerCase());
+  if(u){
+    const pwd=genPwd();u.pwd=pwd;u.doit_changer=true;setUsers(users);
+    const ok=await sendEmail(u.email,'Réinitialisation de votre mot de passe SODECI',htmlResetMdp(u.prenom,u.nom,u.email,pwd));
+    toast(ok?`📧 Email envoyé à ${u.email}`:`✅ MDP réinitialisé : ${pwd} (transmettez-le manuellement)`,'info');
+  }
+  r.traite=true;setResets(resets);
+  if(isOnline()){
+    try{await sbUpdate('reinitialisations',`id=eq.${rid}`,{traite:true});}catch(e){}
+  }
+  renderUserList();
+}
+async function dismissReset(rid){
+  const resets=getResets();const r=resets.find(x=>x.id==rid);if(r){r.traite=true;setResets(resets);}
+  if(isOnline()){
+    try{await sbUpdate('reinitialisations',`id=eq.${rid}`,{traite:true});}catch(e){}
+  }
+  renderUserList();
+}
+
+// ── LOGO / BANNER SETTINGS ──
+const _logoTargets={
+  main:{preview:'lpMain',label:'llMain',imgIds:['hdrLogoImg','heroLogoImg'],svgIds:['hdrLogoSvg','heroLogoSvg']},
+  bo:{preview:'lpBO',label:'llBO',imgIds:['boLogoImg','loginLogoImg'],svgIds:['boLogoSvg','loginLogoSvg']},
+  banner:{preview:'lpBanner',label:'llBanner',imgIds:[],svgIds:[],banner:true}
+};
+const _pending={};
+
+function previewLogo(key,input){
+  const file=input.files[0];if(!file)return;
+  // Vérifier taille max 500KB pour Supabase
+  if(file.size>512000){toast('❌ Image trop lourde. Maximum 500 KB.','err');return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const b64=e.target.result;
+    _pending[key]=b64;
+    const t=_logoTargets[key];
+    const prev=document.getElementById(t.preview);
+    prev.src=b64;prev.style.display='block';
+    document.getElementById(t.label).textContent='✓ '+file.name+' — cliquez Appliquer pour valider';
+    toast('📁 Image chargée. Cliquez Appliquer.','info');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function applyLogo(key){
+  const b64=_pending[key];
+  if(!b64){toast('Sélectionnez d\'abord une image.','warn');return;}
+  // Sauvegarder localement
+  const logos=getLogos();logos[key]=b64;setLogos(logos);
+  // Sauvegarder dans Supabase pour tous les appareils
+  if(isOnline()){
+    try{
+      // Upsert : insert ou update si la clé existe déjà
+      await fetch(`${SB_URL}/rest/v1/parametres`,{
+        method:'POST',
+        headers:{...SB_HEADERS,'Prefer':'resolution=merge-duplicates'},
+        body:JSON.stringify({cle:'logo_'+key,valeur:b64})
+      });
+    }catch(e){console.warn('Logo sync failed:',e.message);}
+  }
+  applyLogosToDOM();
+  toast('✅ Logo appliqué sur tous les appareils.');
+}
+
+async function resetLogo(key){
+  const logos=getLogos();delete logos[key];setLogos(logos);
+  _pending[key]=null;
+  const t=_logoTargets[key];
+  const prev=document.getElementById(t.preview);
+  prev.src='';prev.style.display='none';
+  document.getElementById(t.label).textContent='📁 Cliquez pour choisir une image';
+  t.imgIds?.forEach(id=>{const el=document.getElementById(id);if(el){el.src='';el.style.display='none';}});
+  t.svgIds?.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='block';});
+  if(t.banner){const h=document.getElementById('heroZone');h.style.backgroundImage='';h.style.background='linear-gradient(135deg,#0F1512 0%,#1A3A24 100%)';}
+  // Supprimer dans Supabase
+  if(isOnline()){
+    try{await sbDelete('parametres',`cle=eq.logo_${key}`);}catch(e){}
+  }
+  toast('✅ Logo réinitialisé sur tous les appareils.');
+}
+
+// Charge les logos depuis Supabase (appelé au démarrage)
+async function loadLogosFromDB(){
+  if(!isOnline())return;
+  try{
+    // Charger chaque logo séparément pour éviter l'erreur CORS sur les requêtes LIKE
+    const keys=['logo_main','logo_bo','logo_banner'];
+    const logos=getLogos();
+    for(const cle of keys){
+      try{
+        const data=await sbSelect('parametres',`cle=eq.${cle}`);
+        if(data&&data.length){logos[cle.replace('logo_','')]=data[0].valeur;}
+      }catch(e){/* logo non trouvé, on ignore */}
+    }
+    setLogos(logos);
+    applyLogosToDOM();
+  }catch(e){console.warn('loadLogosFromDB:',e.message);}
+}
+
+function applyLogosToDOM(){
+  const logos=getLogos();
+  Object.entries(_logoTargets).forEach(([key,t])=>{
+    const b64=logos[key];
+    if(b64){
+      if(t.banner){
+        const h=document.getElementById('heroZone');
+        h.style.backgroundImage=`url(${b64})`;
+        h.style.backgroundSize='cover';
+        h.style.backgroundPosition='center';
+        h.classList.add('custom-bg');
+        const prev=document.getElementById(t.preview);
+        if(prev){prev.src=b64;prev.style.display='block';}
+        const lbl=document.getElementById(t.label);
+        if(lbl)lbl.textContent='✓ Bannière active';
+      } else {
+        t.imgIds.forEach(id=>{const el=document.getElementById(id);if(el){el.src=b64;el.style.display='block';}});
+        t.svgIds.forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});
+        const prev=document.getElementById(t.preview);if(prev){prev.src=b64;prev.style.display='block';}
+        const lbl=document.getElementById(t.label);if(lbl)lbl.textContent='✓ Logo actif';
+      }
+    }
+  });
+}
+
+function applyNames(){
+  const nom=document.getElementById('sNom').value.trim();
+  const sub=document.getElementById('sSub').value.trim();
+  if(nom){const el=document.getElementById('hdrName');if(el)el.innerHTML=nom.slice(0,-2)+'<b>'+nom.slice(-2)+'</b>';}
+  if(sub)document.getElementById('hdrSub').textContent=sub;
+  toast('✅ Noms appliqués.');
+}
+
+function applyColor(hex){
+  document.documentElement.style.setProperty('--g',hex);
+  // derive darker
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  const dark=`rgb(${Math.round(r*.7)},${Math.round(g*.7)},${Math.round(b*.7)})`;
+  document.documentElement.style.setProperty('--gd',dark);
+  toast('✅ Couleur appliquée.');
+}
+
+// ── INIT : accès protégé — connexion obligatoire ──
+(async function(){
+  applyLogosToDOM();
+  await loadLogosFromDB();
+
+  // Paramètres URL
+  const urlParams=new URLSearchParams(window.location.search);
+  if(urlParams.has('reset')||urlParams.has('logout')){
+    clrSess();
+    window.history.replaceState({},'',window.location.pathname);
+  }
+
+  const sess=getSess();
+  if(sess){
+    const u=getUsers().find(x=>x.id===sess.id&&x.actif);
+    if(u){
+      enterBO(u);
+      if(u.role!=='agent'){
+        await refreshFromDB(true);
+        _renderTableNow();
+        startAutoRefresh();
+      }
+      return;
+    } else {
+      clrSess();
+    }
+  }
+  // Toujours afficher l'écran de connexion — formulaire non accessible sans compte
+  showView('viewLogin');
+})();
+
+// ════════════════════════════════════════════
+//  CHAMPS NUMÉRIQUES STRICTS
+// ════════════════════════════════════════════
+function filterDigits(el){
+  const cur=el.value;
+  const filtered=cur.replace(/\D/g,'');
+  if(cur!==filtered)el.value=filtered;
+}
+
+// ════════════════════════════════════════════
+//  MODE HORS-LIGNE — AUTO-SYNC + GPS + CARTE
+// ════════════════════════════════════════════
+const KP='sodeci_pending';
+const KS='sodeci_synced';
+const getPending=()=>JSON.parse(localStorage.getItem(KP)||'[]');
+const getSynced =()=>JSON.parse(localStorage.getItem(KS)||'[]');
+const setPending=a=>localStorage.setItem(KP,JSON.stringify(a));
+const setSynced =a=>localStorage.setItem(KS,JSON.stringify(a));
+
+function isOnline(){return navigator.onLine;}
+
+// ── GPS ──
+let _gpsCache=null; // cache valide 2 minutes
+function captureGPS(){
+  return new Promise(resolve=>{
+    if(!navigator.geolocation){resolve(null);return;}
+    // Utiliser cache si récent
+    if(_gpsCache&&(Date.now()-_gpsCache.ts)<120000){resolve(_gpsCache.pos);return;}
+    navigator.geolocation.getCurrentPosition(
+      pos=>{
+        const p={lat:+pos.coords.latitude.toFixed(6),lng:+pos.coords.longitude.toFixed(6),acc:Math.round(pos.coords.accuracy)};
+        _gpsCache={pos:p,ts:Date.now()};
+        resolve(p);
+      },
+      ()=>resolve(null),
+      {enableHighAccuracy:true,timeout:6000,maximumAge:60000}
+    );
+  });
+}
+
+// ── SOUMISSION offline-aware avec GPS ──
+async function submitFormOffline(){
+  const now=new Date();
+  const ref='SODECI-'+now.getFullYear()+'-'+Math.floor(100000+Math.random()*900000);
+  const agent=window._agentSession||getSess();
+  const gps=await captureGPS();
+  const record={
+    nom:document.getElementById('f_nom').value.trim(),
+    prenom:document.getElementById('f_prenom').value.trim(),
+    type:document.getElementById('f_type').value,
+    contrat:document.getElementById('f_contrat').value.trim(),
+    tel:document.getElementById('f_tel').value.trim(),
+    email:document.getElementById('f_email').value.trim(),
+    date:now.toISOString().slice(0,10),
+    statut:'Validé',
+    gps:gps,
+    _ref:ref,
+    _savedAt:now.toISOString(),
+    _offlineMode:!isOnline(),
+    agent_nom:agent?(agent.prenom+' '+agent.nom):null,
+    agent_id:agent?agent.id:null,
+    agent_agence:agent?.agence||null
+  };
+
+  if(isOnline()){
+    try{
+      const inserted=await sbInsert('formulaires',localToDb(record));
+      record.id=inserted[0].id;
+      // Mettre à jour le cache local
+      const forms=getForms();
+      forms.push(record);
+      setForms(forms);
+      syncDuplicateStatuses();
+      // Vérifier doublons et mettre à jour statuts dans Supabase
+      await syncDuplicateStatusesDB();
+      // Historique sync
+      const synced=getSynced();
+      synced.push({...record,_synced:true,_syncedAt:now.toISOString()});
+      setSynced(synced);
+    }catch(e){
+      console.warn('submitFormOffline insert failed:',e.message);
+      // Fallback hors-ligne
+      record.id=Date.now();
+      const pending=getPending();pending.push(record);setPending(pending);
+      toast('⚠️ Erreur réseau — saisie mise en attente de synchronisation.','warn');
+    }
+  } else {
+    record.id=Date.now();
+    const pending=getPending();pending.push(record);setPending(pending);
+    toast('💾 Saisie enregistrée hors-ligne. Synchronisation automatique à la reconnexion.','warn');
+  }
+  document.getElementById('cfmRef').textContent='Référence : '+ref;
+  updateOfflineUI();
+  showView('viewConfirm');
+}
+
+// Met à jour les statuts doublon dans Supabase après chaque insertion
+async function syncDuplicateStatusesDB(){
+  if(!isOnline())return;
+  const forms=getForms();
+  const dupMap={};forms.forEach(r=>{dupMap[r.contrat]=(dupMap[r.contrat]||0)+1;});
+  // Trouver les changements à propager
+  const toValidé=forms.filter(r=>dupMap[r.contrat]===1&&r.statut!=='Validé');
+  const toVérifier=forms.filter(r=>dupMap[r.contrat]>1&&r.statut!=='À vérifier');
+  try{
+    for(const r of toValidé){await sbUpdate('formulaires',`id=eq.${r.id}`,{statut:'Validé'});}
+    for(const r of toVérifier){await sbUpdate('formulaires',`id=eq.${r.id}`,{statut:'À vérifier'});}
+  }catch(e){console.warn('syncDuplicateStatusesDB:',e.message);}
+}
+
+// ── SYNCHRONISATION AUTOMATIQUE (silencieuse) ──
+async function autoSync(){
+  if(!isOnline())return;
+  const pending=getPending();
+  if(!pending.length)return;
+  const synced=getSynced();
+  const now=new Date().toISOString();
+  const forms=getForms();
+  let syncCount=0;
+  const failed=[];
+  for(const r of pending){
+    try{
+      const dbRec=localToDb({...r,statut:'SYNC',_offlineMode:true});
+      const inserted=await sbInsert('formulaires',dbRec);
+      const withId={...r,id:inserted[0].id,statut:'SYNC',_offlineMode:true};
+      forms.push(withId);
+      synced.push({...withId,_synced:true,_syncedAt:now});
+      syncCount++;
+    }catch(e){
+      console.warn('autoSync record failed:',e.message);
+      failed.push(r);
+    }
+  }
+  setForms(forms);setSynced(synced);setPending(failed);
+  if(syncCount){
+    syncDuplicateStatuses();
+    await syncDuplicateStatusesDB();
+  }
+  updateOfflineUI();
+  if(document.getElementById('boTab1')?.classList.contains('on'))renderTable();
+  if(document.getElementById('boTab5')?.style.display!=='none')renderSyncTab();
+  if(document.getElementById('boTab6')?.style.display!=='none')renderMap();
+  if(syncCount)toast(`📶 ${syncCount} saisie(s) synchronisée(s) automatiquement.`,'info');
+}
+
+// Bouton sync manuel (fallback visible dans l'UI)
+function syncPending(){autoSync();}
+
+// ── WATCHER CONNECTIVITÉ ──
+function startConnectivityWatch(){
+  updateOfflineUI();
+  window.addEventListener('online',()=>{updateOfflineUI();setTimeout(autoSync,800);});
+  window.addEventListener('offline',updateOfflineUI);
+  setInterval(()=>{
+    updateOfflineUI();
+    if(isOnline()&&getPending().length)autoSync();
+  },8000);
+}
+
+// ════════════════════════════════════════════
+//  SÉLECTEUR GPS
+// ════════════════════════════════════════════
+let _gpsSelection=new Set(); // IDs des points sélectionnés
+
+function buildGPSSelector(){
+  const forms=getForms().filter(f=>f.gps&&f.gps.lat&&f.gps.lng);
+  const list=document.getElementById('gpsSelectorList');
+  const count=document.getElementById('gpsSelCount');
+  if(!list)return;
+  if(!forms.length){
+    list.innerHTML='<div style="padding:12px;font-size:12.5px;color:var(--grl);text-align:center">Aucun point GPS disponible</div>';
+    if(count)count.textContent='0 sélectionné(s)';
+    return;
+  }
+  // Ne pas forcer la sélection — l'utilisateur choisit
+  if(count)count.textContent=_gpsSelection.size+' / '+forms.length+' sélectionné(s)';
+  list.innerHTML=forms.map(f=>{
+    const isSYNC=f.statut==='SYNC';
+    const col=isSYNC?'#D97706':'#0CB04A';
+    const checked=_gpsSelection.has(f.id)?'checked':'';
+    const agent=f.agent_nom?` — <span style="color:var(--blu)">${f.agent_nom}${f.agent_agence?' ('+f.agent_agence+')':''}</span>`:'';
+    return`<label style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--bdr);cursor:pointer;font-size:12.5px;font-weight:600;color:var(--sub)">
+      <input type="checkbox" ${checked} data-gpsid="${f.id}" onchange="toggleGPSPoint(${f.id},this.checked)" style="accent-color:var(--g);width:15px;height:15px;flex-shrink:0"/>
+      <span style="width:10px;height:10px;border-radius:50%;background:${col};flex-shrink:0;display:inline-block"></span>
+      <span>${f.nom} ${f.prenom} — ${f.contrat}${agent}</span>
+      <span style="margin-left:auto;color:var(--grl);font-size:11px">${fmtDate(f.date)}</span>
+    </label>`;
+  }).join('');
+}
+
+function toggleGPSPoint(id,checked){
+  if(checked)_gpsSelection.add(id);else _gpsSelection.delete(id);
+  const forms=getForms().filter(f=>f.gps&&f.gps.lat&&f.gps.lng);
+  const count=document.getElementById('gpsSelCount');
+  if(count)count.textContent=_gpsSelection.size+' / '+forms.length+' sélectionné(s)';
+}
+
+function selectAllGPS(val){
+  const forms=getForms().filter(f=>f.gps&&f.gps.lat&&f.gps.lng);
+  _gpsSelection=val?new Set(forms.map(f=>f.id)):new Set();
+  document.querySelectorAll('[data-gpsid]').forEach(cb=>{cb.checked=val;});
+  const count=document.getElementById('gpsSelCount');
+  if(count)count.textContent=_gpsSelection.size+' / '+forms.length+' sélectionné(s)';
+}
+
+function applyGPSSelection(){
+  if(!_gpsSelection.size){toast('Cochez au moins un point dans le tableau.','warn');return;}
+  _renderMapNow();
+  toast(`📍 ${_gpsSelection.size} point(s) affiché(s) sur la carte.`,'info');
+}
+
+// ════════════════════════════════════════════
+//  CADENCE AGENTS — VERSION COMPLÈTE
+// ════════════════════════════════════════════
+let _cadenceSel=new Set(); // agents sélectionnés
+let _detailSel=new Set();  // lignes détail sélectionnées
+let _cadenceAgents=[];     // cache agents pour export
+
+async function renderCadence(){
+  await refreshFromDB(true);
+  const forms=getForms();
+  const avecAgent=forms.filter(f=>f.agent_nom);
+
+  if(!avecAgent.length){
+    document.getElementById('cadenceEmpty').style.display='';
+    document.getElementById('cadenceTbody').innerHTML='';
+    document.getElementById('cadenceStats').innerHTML='';
+    const sel=document.getElementById('cdf_agent');
+    if(sel)sel.innerHTML='<option value="">👤 Tous les agents</option>';
+    return;
+  }
+  document.getElementById('cadenceEmpty').style.display='none';
+
+  // Regrouper par agent
+  const agentMap={};
+  avecAgent.forEach(f=>{
+    const key=f.agent_nom;
+    if(!agentMap[key])agentMap[key]={nom:key,id:f.agent_id,total:0,online:0,offline:0,derniere:f.date};
+    agentMap[key].total++;
+    if(f.statut==='SYNC')agentMap[key].offline++;
+    else agentMap[key].online++;
+    if(f.date>agentMap[key].derniere)agentMap[key].derniere=f.date;
+  });
+
+  _cadenceAgents=Object.values(agentMap).sort((a,b)=>b.total-a.total);
+  const maxTotal=_cadenceAgents[0]?.total||1;
+
+  // KPI
+  document.getElementById('cadenceStats').innerHTML=`
+    <div class="sc g"><div class="sc-num">${_cadenceAgents.length}</div><div class="sc-lbl">Agents actifs</div></div>
+    <div class="sc dk"><div class="sc-num">${avecAgent.length}</div><div class="sc-lbl">Saisies identifiées</div></div>
+    <div class="sc b"><div class="sc-num">${Math.round(avecAgent.length/_cadenceAgents.length)}</div><div class="sc-lbl">Moyenne / agent</div></div>
+    <div class="sc a"><div class="sc-num">${_cadenceAgents[0]?.total||0}</div><div class="sc-lbl">Record individuel</div></div>`;
+
+  // Tableau classement avec cases à cocher
+  document.getElementById('chkCadAll').checked=false;
+  document.getElementById('cadenceTbody').innerHTML=_cadenceAgents.map((a,i)=>{
+    const pct=Math.round(a.total/maxTotal*100);
+    const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    const col=pct>75?'var(--g)':pct>40?'var(--blu)':'var(--amb)';
+    return`<tr id="cadrow_${i}" style="cursor:pointer" onclick="filterByAgent('${a.nom.replace(/'/g,"\\'")}')" title="Cliquer pour filtrer les saisies de cet agent">
+      <td class="td-chk"><input type="checkbox" class="cad-chk" data-agent="${a.nom}" onchange="cadRowCheck(this)" onclick="event.stopPropagation()" style="accent-color:var(--g);width:15px;height:15px"/></td>
+      <td><strong>${medal||('#'+(i+1))}</strong></td>
+      <td><strong style="color:var(--blu)">${a.nom}</strong></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="flex:1;max-width:100px;height:8px;background:var(--bdr);border-radius:4px;overflow:hidden">
+            <div style="width:${pct}%;height:100%;background:${col};border-radius:4px"></div>
+          </div>
+          <strong style="color:${col}">${a.total}</strong>
+        </div>
+      </td>
+      <td style="color:var(--gd);font-weight:700">${a.online}</td>
+      <td style="color:${a.offline>0?'var(--amb)':'var(--grl)'};font-weight:700">${a.offline}</td>
+      <td>${fmtDate(a.derniere)}</td>
+      <td><div style="width:${pct}%;height:6px;background:${col};border-radius:3px;min-width:4px"></div></td>
+    </tr>`;
+  }).join('');
+
+  // Peupler filtre agent dans détail
+  const sel=document.getElementById('cdf_agent');
+  if(sel){
+    sel.innerHTML='<option value="">👤 Tous les agents</option>'+_cadenceAgents.map(a=>`<option value="${a.nom}">${a.nom} (${a.total} saisies)</option>`).join('');
+  }
+  renderCadenceDetail();
+}
+
+function filterByAgent(nom){
+  const sel=document.getElementById('cdf_agent');
+  if(sel)sel.value=nom;
+  renderCadenceDetail();
+  // Scroll vers le tableau de détail
+  document.getElementById('cadenceDetailTbody')?.closest('.tbw')?.scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function cadRowCheck(cb){
+  if(cb.checked)_cadenceSel.add(cb.dataset.agent);
+  else _cadenceSel.delete(cb.dataset.agent);
+  const all=document.querySelectorAll('.cad-chk');
+  const chkAll=document.getElementById('chkCadAll');
+  if(chkAll){chkAll.indeterminate=[...all].some(c=>c.checked)&&![...all].every(c=>c.checked);chkAll.checked=[...all].every(c=>c.checked);}
+  const bar=document.getElementById('cadenceBulkBar');
+  if(bar)bar.classList.toggle('on',_cadenceSel.size>0);
+  document.getElementById('cadenceSelCount').textContent=_cadenceSel.size;
+}
+
+function toggleCadAll(checked){
+  document.querySelectorAll('.cad-chk').forEach(cb=>{cb.checked=checked;if(checked)_cadenceSel.add(cb.dataset.agent);});
+  if(!checked)_cadenceSel.clear();
+  const bar=document.getElementById('cadenceBulkBar');
+  if(bar)bar.classList.toggle('on',_cadenceSel.size>0);
+  document.getElementById('cadenceSelCount').textContent=_cadenceSel.size;
+}
+
+function detRowCheck(cb){
+  const id=parseInt(cb.dataset.id);
+  if(cb.checked)_detailSel.add(id);else _detailSel.delete(id);
+  const all=document.querySelectorAll('.det-chk');
+  const chkAll=document.getElementById('chkDetAll');
+  if(chkAll){chkAll.indeterminate=[...all].some(c=>c.checked)&&![...all].every(c=>c.checked);chkAll.checked=[...all].every(c=>c.checked);}
+  const bar=document.getElementById('detailBulkBar');
+  if(bar)bar.classList.toggle('on',_detailSel.size>0);
+  document.getElementById('detailSelCount').textContent=_detailSel.size;
+}
+
+function toggleDetAll(checked){
+  document.querySelectorAll('.det-chk').forEach(cb=>{cb.checked=checked;const id=parseInt(cb.dataset.id);if(checked)_detailSel.add(id);});
+  if(!checked)_detailSel.clear();
+  const bar=document.getElementById('detailBulkBar');
+  if(bar)bar.classList.toggle('on',_detailSel.size>0);
+  document.getElementById('detailSelCount').textContent=_detailSel.size;
+}
+
+function clearCadenceFilters(){
+  ['cdf_agent','cdf_mode','cdf_type'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['cdf_nom','cdf_contrat','cdf_agence','cdf_from','cdf_to'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  renderCadenceDetail();
+}
+
+function getDetailFiltered(){
+  const agent=document.getElementById('cdf_agent')?.value||'';
+  const nom=(document.getElementById('cdf_nom')?.value||'').toLowerCase();
+  const contrat=(document.getElementById('cdf_contrat')?.value||'').toLowerCase();
+  const agence=(document.getElementById('cdf_agence')?.value||'').toLowerCase();
+  const mode=document.getElementById('cdf_mode')?.value||'';
+  const type=document.getElementById('cdf_type')?.value||'';
+  const from=document.getElementById('cdf_from')?.value||'';
+  const to=document.getElementById('cdf_to')?.value||'';
+  return getForms().filter(f=>{
+    if(!f.agent_nom)return false;
+    if(agent&&f.agent_nom!==agent)return false;
+    if(nom&&!(f.nom+' '+f.prenom).toLowerCase().includes(nom))return false;
+    if(contrat&&!f.contrat.toLowerCase().includes(contrat))return false;
+    if(agence&&!(f.agent_agence||'').toLowerCase().includes(agence))return false;
+    if(mode==='online'&&f.statut==='SYNC')return false;
+    if(mode==='sync'&&f.statut!=='SYNC')return false;
+    if(type&&f.type!==type)return false;
+    if(from&&f.date<from)return false;
+    if(to&&f.date>to)return false;
+    return true;
+  });
+}
+
+function renderCadenceDetail(){
+  _detailSel.clear();
+  const forms=getDetailFiltered();
+  const tbody=document.getElementById('cadenceDetailTbody');
+  const empty=document.getElementById('cadenceDetailEmpty');
+  const cnt=document.getElementById('cadenceDetailCount');
+  if(cnt)cnt.textContent=forms.length;
+  const bar=document.getElementById('detailBulkBar');
+  if(bar)bar.classList.remove('on');
+  const chkDetAll=document.getElementById('chkDetAll');
+  if(chkDetAll)chkDetAll.checked=false;
+  if(!forms.length){if(tbody)tbody.innerHTML='';if(empty)empty.style.display='';return;}
+  if(empty)empty.style.display='none';
+  if(tbody)tbody.innerHTML=forms.map((f,i)=>{
+    const isSYNC=f.statut==='SYNC';
+    return`<tr>
+      <td class="td-chk"><input type="checkbox" class="det-chk" data-id="${f.id}" onchange="detRowCheck(this)" style="accent-color:var(--g);width:15px;height:15px"/></td>
+      <td data-label="N°">${i+1}</td>
+      <td data-label="Agent"><strong style="color:var(--blu)">${f.agent_nom||'—'}</strong></td>
+      <td data-label="Agence"><span style="background:#EFF6FF;color:#1558A0;padding:2px 7px;border-radius:4px;font-size:11.5px;font-weight:700">${f.agent_agence||'—'}</span></td>
+      <td data-label="Nom">${f.nom}</td>
+      <td data-label="Prénom">${f.prenom}</td>
+      <td data-label="Type">${f.type}</td>
+      <td data-label="Contrat">${f.contrat}</td>
+      <td data-label="Téléphone">${f.tel}</td>
+      <td data-label="Email" style="${!f.email?'color:var(--grl);font-style:italic':''}">${f.email||'—'}</td>
+      <td data-label="Date">${fmtDate(f.date)}</td>
+      <td data-label="Mode"><span class="badge ${isSYNC?'b-sync':'b-ok'}">${isSYNC?'📵 SYNC':'📶 En ligne'}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ── EXPORTS XLS CADENCE ──
+function fmtXLSRow(f){
+  return{
+    'Agent':f.agent_nom||'—',
+    'Agence':f.agent_agence||'—',
+    'Nom':f.nom,'Prénom':f.prenom,
+    "Type d'abonné":f.type,
+    'Référence contrat':f.contrat,
+    'Téléphone':f.tel,
+    'E-mail':f.email||'',
+    'GPS Lat':f.gps?.lat||'',
+    'GPS Lng':f.gps?.lng||'',
+    'GPS Précision (m)':f.gps?.acc||'',
+    'Date':fmtDate(f.date),
+    'Mode':f.statut==='SYNC'?'Hors-ligne':'En ligne',
+    'Statut':f.statut
+  };
+}
+
+function exportCadenceXLS(){
+  // Export classement agents
+  const rows=_cadenceAgents.map((a,i)=>({'Rang':i+1,'Agent':a.nom,'Total saisies':a.total,'En ligne':a.online,'Hors-ligne':a.offline,'Dernière saisie':fmtDate(a.derniere)}));
+  if(!rows.length){toast('Aucune donnée.','warn');return;}
+  const ws=XLSX.utils.json_to_sheet(rows);ws['!cols']=[{wch:6},{wch:25},{wch:14},{wch:12},{wch:12},{wch:16}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Classement agents');
+  XLSX.writeFile(wb,`SODECI_Cadence_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast('✅ Export classement généré.');
+}
+
+function exportCadenceSelXLS(){
+  if(!_cadenceSel.size){toast('Sélectionnez au moins un agent.','warn');return;}
+  const forms=getForms().filter(f=>f.agent_nom&&_cadenceSel.has(f.agent_nom));
+  if(!forms.length){toast('Aucune saisie pour ces agents.','warn');return;}
+  const ws=XLSX.utils.json_to_sheet(forms.map(fmtXLSRow));
+  ws['!cols']=[{wch:22},{wch:16},{wch:16},{wch:18},{wch:18},{wch:14},{wch:28},{wch:18},{wch:12},{wch:12}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Saisies agents sélectionnés');
+  XLSX.writeFile(wb,`SODECI_Agents_Sel_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast(`✅ Export ${forms.length} saisies généré.`);
+}
+
+function exportDetailXLS(){
+  const forms=getDetailFiltered();
+  if(!forms.length){toast('Aucune donnée à exporter.','warn');return;}
+  const ws=XLSX.utils.json_to_sheet(forms.map(fmtXLSRow));
+  ws['!cols']=[{wch:22},{wch:16},{wch:16},{wch:18},{wch:18},{wch:14},{wch:28},{wch:18},{wch:12},{wch:12}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Saisies filtrées');
+  XLSX.writeFile(wb,`SODECI_Detail_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast(`✅ Export ${forms.length} lignes généré.`);
+}
+
+function exportDetailSelXLS(){
+  if(!_detailSel.size){toast('Sélectionnez au moins une ligne.','warn');return;}
+  const forms=getForms().filter(f=>_detailSel.has(f.id));
+  const ws=XLSX.utils.json_to_sheet(forms.map(fmtXLSRow));
+  ws['!cols']=[{wch:22},{wch:16},{wch:16},{wch:18},{wch:18},{wch:14},{wch:28},{wch:18},{wch:12},{wch:12}];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sélection');
+  XLSX.writeFile(wb,`SODECI_Sel_${new Date().toISOString().slice(0,10)}.xlsx`);
+  toast(`✅ Export ${forms.length} lignes généré.`);
+}
+
+function startConnectivityWatch(){
+  updateOfflineUI();
+  window.addEventListener('online',()=>{updateOfflineUI();setTimeout(autoSync,800);});
+  window.addEventListener('offline',updateOfflineUI);
+  setInterval(()=>{
+    updateOfflineUI();
+    if(isOnline()&&getPending().length)autoSync();
+  },8000);
+}
+
+// Lancer la surveillance + auto-refresh au démarrage
+startConnectivityWatch();
+startAutoRefresh();
+// Auto-sync au démarrage si données en attente et connexion disponible
+setTimeout(()=>{if(isOnline()&&getPending().length)autoSync();},1200);
+
+function updateOfflineUI(){
+  const online=isOnline();
+  const pending=getPending();
+  const hasPending=pending.length>0;
+
+  const status=document.getElementById('offlineStatus');
+  const icon=document.getElementById('offlineIcon');
+  const label=document.getElementById('offlineLabel');
+  const badge=document.getElementById('pendingBadge');
+  const syncBtn=document.getElementById('syncBtn');
+  const hint=document.getElementById('offlineHint');
+  if(!status)return;
+
+  if(!online){
+    status.className='offline-status offline';
+    icon.textContent='📵';
+    label.textContent='Hors-ligne — saisies sauvegardées localement';
+    badge.style.display=hasPending?'':'none';
+    if(hasPending)badge.textContent=pending.length+' en attente';
+    syncBtn.style.display='none';
+    hint.textContent='Synchronisation automatique dès la reconnexion.';
+  } else if(hasPending){
+    // En ligne mais sync pas encore déclenchée
+    status.className='offline-status pending';
+    icon.textContent='🔄';
+    label.textContent='Synchronisation en cours… '+pending.length+' saisie(s)';
+    badge.style.display='';
+    badge.textContent=pending.length+' à sync';
+    syncBtn.style.display='none';
+    hint.textContent='';
+  } else {
+    status.className='offline-status online';
+    icon.textContent='✅';
+    label.textContent='Connecté — toutes les données sont synchronisées';
+    badge.style.display='none';
+    syncBtn.style.display='none';
+    hint.textContent='';
+  }
+
+  const dot=document.getElementById('pendingDot');
+  if(dot)dot.style.display=hasPending?'inline-block':'none';
+}
+
+// ── ONGLET SYNC BO ──
+let _syncFilter='all';
+function filterSyncTab(f){
+  _syncFilter=f;
+  ['sfAll','sfPend','sfSync'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el){el.className='btn btn-xs btn-o';el.style.cssText='';}
+  });
+  const map={all:'sfAll',pending:'sfPend',synced:'sfSync'};
+  const a=document.getElementById(map[f]);
+  if(a){a.className='btn btn-xs';a.style.cssText='background:var(--blk);color:var(--wh)';}
+  renderSyncTab();
+}
+
+function renderSyncTab(){
+  const pending=getPending();
+  const synced=getSynced();
+  const all=[...pending.map(r=>({...r,_status:'pending'})),...synced.map(r=>({...r,_status:'synced'}))];
+  all.sort((a,b)=>b._savedAt.localeCompare(a._savedAt));
+
+  document.getElementById('cntSynced').textContent=synced.length;
+  document.getElementById('cntPending').textContent=pending.length;
+
+  const online=isOnline();
+  const msg=document.getElementById('syncActionMsg');
+  const btn=document.getElementById('boSyncBtn');
+  if(!pending.length){
+    msg.textContent='✅ Toutes les données sont synchronisées.';
+    btn.style.display='none';
+  } else if(online){
+    msg.textContent=`🔄 Synchronisation automatique en cours — ${pending.length} saisie(s) en attente.`;
+    btn.style.display='';btn.textContent='🔄 Forcer la synchronisation';
+  } else {
+    msg.textContent=`📵 Hors-ligne. ${pending.length} saisie(s) seront synchronisées automatiquement à la reconnexion.`;
+    btn.style.display='none';
+  }
+
+  const cs=document.getElementById('boConnStatus');
+  if(cs)cs.innerHTML=online
+    ?'<span style="width:9px;height:9px;border-radius:50%;background:var(--g);display:inline-block"></span> Connecté'
+    :'<span style="width:9px;height:9px;border-radius:50%;background:var(--red);display:inline-block"></span> Hors-ligne';
+
+  const filtered=_syncFilter==='all'?all:all.filter(r=>r._status===_syncFilter);
+  const tbody=document.getElementById('syncTbody');
+  const empty=document.getElementById('syncEmpty');
+  if(!filtered.length){tbody.innerHTML='';empty.style.display='';return;}
+  empty.style.display='none';
+  tbody.innerHTML=filtered.map((r,i)=>{
+    const isPend=r._status==='pending';
+    const gpsStr=r.gps?`📍 ${r.gps.lat}, ${r.gps.lng}`:'—';
+    return`<tr style="${isPend?'background:#FFFBEB':''}">
+      <td data-label="N°">${i+1}</td>
+      <td data-label="Nom">${r.nom}</td>
+      <td data-label="Prénom">${r.prenom}</td>
+      <td data-label="Contrat">${r.contrat}</td>
+      <td data-label="GPS" style="font-size:11.5px">${gpsStr}</td>
+      <td data-label="Date">${r._savedAt?r._savedAt.slice(0,10).split('-').reverse().join('/'):'—'}</td>
+      <td data-label="Statut">${isPend?'<span class="badge b-wait">⏳ En attente</span>':'<span class="badge b-ok">✅ Synchronisé</span>'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════
+//  TABLEAU DE BORD GPS — CARTE LEAFLET
+// ════════════════════════════════════════════
+let _map=null, _markers=[];
+let _currentLayer='street';
+let _tileLayers={};
+
+const TILES={
+  street:{
+    url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
+    opts:{attribution:'© <a href="https://www.openstreetmap.org">OpenStreetMap</a> © <a href="https://carto.com">CARTO</a>',maxZoom:19,subdomains:'abcd'}
+  },
+  satellite:{
+    url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    opts:{attribution:'© Esri World Imagery',maxZoom:19}
+  },
+  topo:{
+    url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
+    opts:{attribution:'© Esri World Topo Map',maxZoom:19}
+  }
+};
+
+// Côte d'Ivoire bounding box
+const CI_BOUNDS=[[4.3,-8.6],[10.7,-2.5]];
+
+function fitCoteDIvoire(){if(_map)_map.fitBounds(CI_BOUNDS,{padding:[20,20]});}
+
+function setLayer(key){
+  if(!_map)return;
+  _currentLayer=key;
+  Object.keys(TILES).forEach(k=>{
+    if(_tileLayers[k]&&_map.hasLayer(_tileLayers[k]))_map.removeLayer(_tileLayers[k]);
+    const id='lyr'+k.charAt(0).toUpperCase()+k.slice(1);
+    const b=document.getElementById(id);
+    if(b)b.className='map-layer-btn'+(k===key?' on':'');
+  });
+  if(!_tileLayers[key])_tileLayers[key]=L.tileLayer(TILES[key].url,TILES[key].opts);
+  _tileLayers[key].addTo(_map);
+}
+
+async function renderMap(){
+  await refreshFromDB(true);
+  _renderMapNow();
+}
+function _renderMapNow(){
+  const forms=getForms();
+  const allGPS=forms.filter(f=>f.gps&&f.gps.lat&&f.gps.lng);
+  document.getElementById('mapStatTotal').textContent=forms.length;
+  document.getElementById('mapStatGPS').textContent=allGPS.length;
+  document.getElementById('mapStatOnline').textContent=allGPS.filter(f=>f.statut!=='SYNC').length;
+  document.getElementById('mapStatOffline').textContent=allGPS.filter(f=>f.statut==='SYNC').length;
+  const gc=document.getElementById('gpsCount');if(gc)gc.textContent=allGPS.length;
+
+  // Construire le sélecteur (sans sélection automatique)
+  buildGPSSelector();
+
+  // Initialiser la carte si nécessaire
+  if(!_map){
+    _map=L.map('leafletMap',{zoomControl:true}).fitBounds(CI_BOUNDS);
+    _tileLayers.street=L.tileLayer(TILES.street.url,TILES.street.opts).addTo(_map);
+  }
+
+  // Nettoyer les anciens marqueurs
+  _markers.forEach(m=>{try{_map.removeLayer(m);}catch(e){}});_markers=[];
+
+  // Afficher uniquement les points sélectionnés
+  const selected=allGPS.filter(f=>_gpsSelection.has(f.id));
+
+  if(!selected.length){
+    document.getElementById('mapNoData').style.display=allGPS.length?'none':'';
+    setTimeout(()=>_map.invalidateSize(),120);
+    return;
+  }
+  document.getElementById('mapNoData').style.display='none';
+  selected.forEach(r=>{const m=makeMarker(r);m.addTo(_map);_markers.push(m);});
+  _map.fitBounds(L.latLngBounds(selected.map(r=>[r.gps.lat,r.gps.lng])),{padding:[40,40],maxZoom:15});
+  setTimeout(()=>_map.invalidateSize(),160);
+}
+
+function makeMarker(r){
+  const isSYNC=r.statut==='SYNC';
+  const col=isSYNC?'#D97706':'#0CB04A';
+  const bdr=isSYNC?'#92400E':'#065F46';
+  const icon=L.divIcon({className:'',html:`<div style="width:16px;height:16px;border-radius:50%;background:${col};border:2.5px solid ${bdr};box-shadow:0 2px 6px rgba(0,0,0,.35)"></div>`,iconSize:[16,16],iconAnchor:[8,8],popupAnchor:[0,-10]});
+  const gmUrl=`https://www.google.com/maps?q=${r.gps.lat},${r.gps.lng}&z=17`;
+  const agenceInfo=r.agent_agence?` <span style="background:#EFF6FF;color:#1558A0;padding:1px 6px;border-radius:4px;font-size:11px">${r.agent_agence}</span>`:'';
+  const popup=`<div style="font-family:Nunito,sans-serif;font-size:12.5px;line-height:1.7;min-width:210px">
+    <strong style="font-size:14px">${r.nom} ${r.prenom}</strong><br/>
+    Contrat : <strong>${r.contrat}</strong><br/>
+    Téléphone : ${r.tel}<br/>
+    ${r.agent_nom?`Agent : <strong style="color:${col}">${r.agent_nom}</strong>${agenceInfo}<br/>`:''}
+    Date : ${fmtDate(r.date)}<br/>
+    GPS : ${r.gps.lat}, ${r.gps.lng} (±${r.gps.acc||'?'} m)<br/>
+    <span style="color:${col};font-weight:700">${isSYNC?'📵 Saisie hors-ligne (SYNC)':'📶 Saisie en ligne'}</span><br/>
+    <a href="${gmUrl}" target="_blank" style="display:inline-block;margin-top:8px;background:#1558A0;color:#fff;padding:5px 13px;border-radius:6px;font-size:11.5px;font-weight:800;text-decoration:none">📍 Ouvrir dans Google Maps</a>
+  </div>`;
+  const m=L.marker([r.gps.lat,r.gps.lng],{icon}).bindPopup(popup,{maxWidth:270});
+  m.on('click',()=>{if(r.id)openFiche(r.id);});
+  m.on('dblclick',(e)=>{L.DomEvent.stopPropagation(e);window.open(gmUrl,'_blank');});
+  return m;
+}
+
+function exportGPSCsv(e){
+  e.preventDefault();
+  const forms=getForms().filter(f=>f.gps&&f.gps.lat&&f.gps.lng);
+  if(!forms.length){toast('Aucune donnée GPS.','warn');return;}
+  const hdr='Nom,Prénom,Contrat,Téléphone,Latitude,Longitude,Précision(m),Date,Mode,Google Maps\n';
+  const rows=forms.map(r=>[r.nom,r.prenom,r.contrat,r.tel,r.gps.lat,r.gps.lng,r.gps.acc||'',fmtDate(r.date),r.statut==='SYNC'?'Hors-ligne':'En ligne',`https://maps.google.com/?q=${r.gps.lat},${r.gps.lng}`].join(',')).join('\n');
+  const blob=new Blob(['\uFEFF'+hdr+rows],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`SODECI_GPS_${new Date().toISOString().slice(0,10)}.csv`;a.click();
+  toast('✅ Export GPS CSV généré.');
+}
+
+function loadLeafletThen(cb){
+  if(window.L&&window.L.markerClusterGroup&&window.L.heatLayer){cb();return;}
+  const addCss=h=>{const l=document.createElement('link');l.rel='stylesheet';l.href=h;document.head.appendChild(l);};
+  addCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css');
+  addCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.css');
+  addCss('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/MarkerCluster.Default.css');
+  const loadScript=(src,next)=>{const s=document.createElement('script');s.src=src;s.onload=next;document.head.appendChild(s);};
+  loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js',()=>{
+    loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet.markercluster/1.5.3/leaflet.markercluster.js',()=>{
+      loadScript('https://cdnjs.cloudflare.com/ajax/libs/leaflet-heat/0.2.0/leaflet-heat.js',cb);
+    });
+  });
+}
+
+function renderMapTable(){
+  const forms=getForms();
+  const withGPS=forms.filter(f=>f.gps&&f.gps.lat&&f.gps.lng);
+  const tbody=document.getElementById('mapTbody'),empty=document.getElementById('mapTbEmpty');
+  if(!withGPS.length){if(tbody)tbody.innerHTML='';if(empty)empty.style.display='';return;}
+  if(empty)empty.style.display='none';
+  if(tbody)tbody.innerHTML=withGPS.map((r,i)=>{
+    const isSYNC=r.statut==='SYNC';
+    const gmUrl=`https://www.google.com/maps?q=${r.gps.lat},${r.gps.lng}&z=17`;
+    return`<tr>
+      <td data-label="N°">${i+1}</td>
+      <td data-label="Nom">${r.nom}</td>
+      <td data-label="Prénom">${r.prenom}</td>
+      <td data-label="Agent"><span style="color:var(--blu);font-weight:700">${r.agent_nom||'—'}</span></td>
+      <td data-label="Contrat">${r.contrat}</td>
+      <td data-label="Lat">${r.gps.lat}</td>
+      <td data-label="Lng">${r.gps.lng}</td>
+      <td data-label="Précision">±${r.gps.acc||'?'} m</td>
+      <td data-label="Date">${fmtDate(r.date)}</td>
+      <td data-label="Mode"><span class="badge ${isSYNC?'b-sync':'b-ok'}">${isSYNC?'📵 SYNC':'📶 En ligne'}</span></td>
+      <td data-label="Google Maps"><a href="${gmUrl}" target="_blank" style="color:var(--blu);font-weight:700;font-size:12px;text-decoration:none">📍 Voir</a></td>
+    </tr>`;
+  }).join('');
+}
+
+</script>
+</body>
+</html>
